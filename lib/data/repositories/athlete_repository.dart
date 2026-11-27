@@ -1,0 +1,59 @@
+import '../../domain/models/onboarding_summary.dart';
+import '../../utils/result.dart';
+
+/// Fuente de verdad del perfil híbrido, catálogos, molestias, temporada y evolución.
+abstract interface class AthleteRepository {
+  Future<
+      Result<
+          ({
+            OnboardingSummary summary,
+            List<EquipmentItem> equipmentCatalog,
+            List<InjuryTag> injuryCatalog,
+          })>> loadOnboardingWorkspace();
+
+  Future<Result<UserProfile>> updateProfile(UserProfilePatch patch);
+
+  Future<Result<List<EquipmentItem>>> replaceEquipment(List<int> equipmentIds);
+
+  Future<Result<UserLimitation>> createLimitation({
+    required int injuryTagId,
+    required String severity,
+    required int currentPainLevel,
+    String? triggersNotes,
+    bool isActive,
+  });
+
+  Future<Result<UserLimitation>> updateLimitation(
+    String limitationId, {
+    String? severity,
+    int? currentPainLevel,
+    String? triggersNotes,
+    bool? isActive,
+  });
+
+  Future<Result<void>> deleteLimitation(String limitationId);
+
+  Future<Result<List<RaceEvent>>> loadRaceEvents();
+
+  Future<Result<RaceEvent>> createRaceEvent({
+    required String distance,
+    required String priority,
+    String? eventName,
+    DateTime? eventDate,
+    String? notes,
+  });
+
+  Future<Result<void>> deleteRaceEvent(String raceId);
+
+  Future<Result<AthleteMetric>> createMetric({
+    required String metricType,
+    required double value,
+    required String unit,
+    String source,
+    String? notes,
+  });
+
+  Future<Result<void>> deleteMetric(String metricId);
+
+  Future<Result<AthleteEvolutionSummary>> loadEvolution();
+}
