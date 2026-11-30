@@ -188,6 +188,11 @@ class _StepMetricsReviewState extends State<StepMetricsReview> {
               ),
               const SizedBox(height: 2),
               Text(
+                'Exigencia: ${OnboardingLabels.intensityTitle(vm.intensityPreference)} · ${vm.sessionDurationMinutes != null ? 'Máx. ${vm.sessionDurationMinutes} min' : 'Duración incremental por IA'}',
+                style: textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 2),
+              Text(
                 'Fuerza: ${OnboardingLabels.formatWeekdays(vm.strengthWeekdays.toList())}',
                 style: textTheme.bodyMedium,
               ),

@@ -1,4 +1,5 @@
 import '../../domain/models/onboarding_summary.dart';
+import '../../domain/models/training_plan.dart';
 import '../../utils/result.dart';
 import '../services/athlete_api_service.dart';
 import 'athlete_repository.dart';
@@ -204,6 +205,58 @@ class AthleteRepositoryRemote implements AthleteRepository {
   Future<Result<AthleteEvolutionSummary>> loadEvolution() async {
     try {
       return Result.ok(await apiService.fetchEvolution());
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
+  Future<Result<TrainingPlan>> generatePlan({bool forceRegenerate = true}) async {
+    try {
+      return Result.ok(await apiService.generatePlan(forceRegenerate: forceRegenerate));
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
+  Future<Result<TrainingPlan>> getCurrentPlan() async {
+    try {
+      return Result.ok(await apiService.fetchCurrentPlan());
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
+  Future<Result<TrainingSession>> submitSessionFeedback(
+    String sessionId, {
+    required String status,
+    int? rpe,
+    int? painLevel,
+    String? nextIntensity,
+    String? notes,
+  }) async {
+    try {
+      return Result.ok(
+        await apiService.submitSessionFeedback(
+          sessionId,
+          status: status,
+          rpe: rpe,
+          painLevel: painLevel,
+          nextIntensity: nextIntensity,
+          notes: notes,
+        ),
+      );
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
+  Future<Result<BodyProgressSummary>> getBodyProgress() async {
+    try {
+      return Result.ok(await apiService.fetchBodyProgress());
     } on Exception catch (e) {
       return Result.error(e);
     }

@@ -6,6 +6,7 @@ import '../../../data/repositories/athlete_repository.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../domain/models/auth_session.dart';
 import '../../../domain/models/onboarding_summary.dart';
+import '../../../domain/models/training_plan.dart';
 import '../../../routing/routes.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_tokens.dart';
@@ -55,6 +56,27 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openEditProfile() async {
     final updated = await context.push<bool>(Routes.profileEdit);
     if (updated == true && mounted) {
+      await _viewModel.loadEvolution.execute();
+    }
+  }
+
+  Future<void> _openPlan() async {
+    await context.push<void>(Routes.plan);
+    if (mounted) {
+      await _viewModel.loadEvolution.execute();
+    }
+  }
+
+  Future<void> _openCustomizeWeek() async {
+    await context.push<bool>(Routes.weeklyCustomization);
+    if (mounted) {
+      await _viewModel.loadEvolution.execute();
+    }
+  }
+
+  Future<void> _openBodyProgress() async {
+    await context.push<void>(Routes.bodyProgress);
+    if (mounted) {
       await _viewModel.loadEvolution.execute();
     }
   }
@@ -126,6 +148,18 @@ class _HomeScreenState extends State<HomeScreen> {
                               const BrandMark(size: 28),
                               Row(
                                 children: [
+                                  IconButton(
+                                    tooltip: 'Mi Plan IA',
+                                    onPressed: _openPlan,
+                                    constraints: const BoxConstraints(
+                                      minWidth: AppSpacing.minTouchTarget,
+                                      minHeight: AppSpacing.minTouchTarget,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.calendar_month_outlined,
+                                      color: AppColors.primaryText,
+                                    ),
+                                  ),
                                   IconButton(
                                     tooltip: 'Editar mi perfil',
                                     onPressed: _openEditProfile,
@@ -200,6 +234,19 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                             ],
+                            _PlanHeroCard(
+                              plan: _viewModel.currentPlan,
+                              onOpenPlan: _openPlan,
+                              onCustomizeWeek: _openCustomizeWeek,
+                            ),
+                            if (_viewModel.bodyProgress != null) ...[
+                              const SizedBox(height: AppSpacing.md),
+                              _BodyProgressShortcutCard(
+                                progress: _viewModel.bodyProgress!,
+                                onTap: _openBodyProgress,
+                              ),
+                            ],
+                            const SizedBox(height: AppSpacing.md),
                             _ProfileOverviewCard(
                               evolution: evo,
                               onEdit: _openEditProfile,
@@ -291,6 +338,153 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _PlanHeroCard extends StatelessWidget {
+  const _PlanHeroCard({
+    required this.plan,
+    required this.onOpenPlan,
+    required this.onCustomizeWeek,
+  });
+
+  final TrainingPlan? plan;
+  final VoidCallback onOpenPlan;
+  final VoidCallback onCustomizeWeek;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final hasPlan = plan != null;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.cardHigh,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.auto_awesome, color: AppColors.primaryText, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  hasPlan ? 'Tu Plan Semanal IA · v${plan!.version}' : 'Tu Plan Inicial IA',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryText,
+                  ),
+                ),
+              ),
+              if (hasPlan && plan!.needsMedicalClearance)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppColors.warning.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Text(
+                    'PAR-Q',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.warning,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            hasPlan ? plan!.title : 'Activa tu microciclo Semana 1',
+            style: textTheme.titleMedium,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            hasPlan
+                ? '${plan!.sessions.length} sesiones L–D · ${plan!.weeklyFocus}'
+                : 'Genera tu plan adaptado a tus días, lesiones y equipo para empezar.',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: onOpenPlan,
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: Text(hasPlan ? 'Abrir Mi Plan' : 'Generar Mi Plan'),
+            ),
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: onCustomizeWeek,
+              icon: const Icon(Icons.tune, size: 18),
+              label: const Text('Personalizar splits y reglas IA'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BodyProgressShortcutCard extends StatelessWidget {
+  const _BodyProgressShortcutCard({
+    required this.progress,
+    required this.onTap,
+  });
+
+  final BodyProgressSummary progress;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.cardLow,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.accessibility_new, color: AppColors.primaryText),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Mapa Muscular · ${progress.levelLabel}',
+                    style: textTheme.titleSmall,
+                  ),
+                  Text(
+                    'Balance global ${progress.overallScorePct.toStringAsFixed(0)}% · Ver progreso por grupo',
+                    style: textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: AppColors.textMuted),
+          ],
+        ),
+      ),
     );
   }
 }

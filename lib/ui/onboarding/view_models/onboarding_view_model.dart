@@ -87,6 +87,7 @@ class OnboardingViewModel extends ChangeNotifier {
   String primaryGoal = 'hybrid_performance';
   String trainingWhy = '';
   String coachingTone = 'motivational';
+  String intensityPreference = 'balanced';
   List<RaceEvent> raceEvents = const [];
 
   // Paso 3: Semana real y estilo de vida
@@ -95,7 +96,9 @@ class OnboardingViewModel extends ChangeNotifier {
   String runningExperience = 'beginner';
   final Set<String> strengthWeekdays = <String>{'mon', 'thu'};
   final Set<String> runningWeekdays = <String>{'tue', 'sat'};
-  int sessionDurationMinutes = 45;
+  final Map<String, String> weekdayFocusMap = <String, String>{};
+  WeeklyCustomConfig weeklyCustomConfig = const WeeklyCustomConfig();
+  int? sessionDurationMinutes;
   String preferredTrainingWindow = 'morning';
   String athleteTimezone = 'America/Lima';
   double avgSleepHours = 7.0;
@@ -187,6 +190,41 @@ class OnboardingViewModel extends ChangeNotifier {
       final target = isStrength ? strengthWeekdays : runningWeekdays;
       if (!target.add(code)) {
         target.remove(code);
+        if (!strengthWeekdays.contains(code) && !runningWeekdays.contains(code)) {
+          weekdayFocusMap.remove(code);
+        }
+      }
+    });
+  }
+
+  void setDayFocus(String dayCode, String focus) {
+    updateField(() {
+      if (focus == 'auto') {
+        weekdayFocusMap.remove(dayCode);
+      } else {
+        weekdayFocusMap[dayCode] = focus;
+        if (focus == 'run_easy' || focus == 'run_long') {
+          runningWeekdays.add(dayCode);
+        } else if (focus == 'hybrid') {
+          strengthWeekdays.add(dayCode);
+          runningWeekdays.add(dayCode);
+        } else {
+          strengthWeekdays.add(dayCode);
+        }
+      }
+    });
+  }
+
+  void setWeeklyCustomConfig(WeeklyCustomConfig config) {
+    updateField(() {
+      weeklyCustomConfig = config;
+      for (final entry in config.days.entries) {
+        if (entry.value.muscleGroups.isNotEmpty) {
+          strengthWeekdays.add(entry.key);
+        }
+        if (entry.value.runType != 'auto' && entry.value.runType != 'none') {
+          runningWeekdays.add(entry.key);
+        }
       }
     });
   }
@@ -266,6 +304,7 @@ class OnboardingViewModel extends ChangeNotifier {
     primaryGoal = p.primaryGoal ?? 'hybrid_performance';
     trainingWhy = p.trainingWhy ?? '';
     coachingTone = p.coachingTone ?? 'motivational';
+    intensityPreference = p.intensityPreference;
     raceEvents = List<RaceEvent>.of(summary.raceEvents);
 
     yearsTraining = p.yearsTraining ?? 0;
@@ -281,7 +320,11 @@ class OnboardingViewModel extends ChangeNotifier {
         ..clear()
         ..addAll(p.runningWeekdays);
     }
-    sessionDurationMinutes = p.sessionDurationMinutes ?? 45;
+    weekdayFocusMap
+      ..clear()
+      ..addAll(p.weekdayFocusMap);
+    weeklyCustomConfig = p.weeklyCustomConfig;
+    sessionDurationMinutes = p.sessionDurationMinutes;
     preferredTrainingWindow = p.preferredTrainingWindow ?? 'morning';
     athleteTimezone = p.timezone ?? 'America/Lima';
     avgSleepHours = p.avgSleepHours ?? 7.0;
@@ -383,11 +426,14 @@ class OnboardingViewModel extends ChangeNotifier {
       'primaryGoal': primaryGoal,
       'trainingWhy': trainingWhy,
       'coachingTone': coachingTone,
+      'intensityPreference': intensityPreference,
       'yearsTraining': yearsTraining,
       'strengthExperience': strengthExperience,
       'runningExperience': runningExperience,
       'strengthWeekdays': strengthWeekdays.toList(),
       'runningWeekdays': runningWeekdays.toList(),
+      'weekdayFocusMap': weekdayFocusMap,
+      'weeklyCustomConfig': weeklyCustomConfig.toJson(),
       'sessionDurationMinutes': sessionDurationMinutes,
       'preferredTrainingWindow': preferredTrainingWindow,
       'avgSleepHours': avgSleepHours,
@@ -450,6 +496,7 @@ class OnboardingViewModel extends ChangeNotifier {
     primaryGoal = d['primaryGoal'] as String? ?? primaryGoal;
     trainingWhy = d['trainingWhy'] as String? ?? trainingWhy;
     coachingTone = d['coachingTone'] as String? ?? coachingTone;
+    intensityPreference = d['intensityPreference'] as String? ?? intensityPreference;
     yearsTraining = (d['yearsTraining'] as num?)?.toInt() ?? yearsTraining;
     strengthExperience = d['strengthExperience'] as String? ?? strengthExperience;
     runningExperience = d['runningExperience'] as String? ?? runningExperience;
@@ -463,8 +510,21 @@ class OnboardingViewModel extends ChangeNotifier {
         ..clear()
         ..addAll((d['runningWeekdays'] as List).whereType<String>());
     }
-    sessionDurationMinutes =
-        (d['sessionDurationMinutes'] as num?)?.toInt() ?? sessionDurationMinutes;
+    if (d['weekdayFocusMap'] is Map) {
+      weekdayFocusMap
+        ..clear()
+        ..addAll(
+          (d['weekdayFocusMap'] as Map).map(
+            (k, v) => MapEntry(k.toString(), v.toString()),
+          ),
+        );
+    }
+    if (d['weeklyCustomConfig'] != null) {
+      weeklyCustomConfig = WeeklyCustomConfig.fromJson(d['weeklyCustomConfig']);
+    }
+    if (d.containsKey('sessionDurationMinutes')) {
+      sessionDurationMinutes = (d['sessionDurationMinutes'] as num?)?.toInt();
+    }
     preferredTrainingWindow =
         d['preferredTrainingWindow'] as String? ?? preferredTrainingWindow;
     avgSleepHours = (d['avgSleepHours'] as num?)?.toDouble() ?? avgSleepHours;
@@ -597,9 +657,13 @@ class OnboardingViewModel extends ChangeNotifier {
         yearsTraining: yearsTraining,
         strengthExperience: strengthExperience,
         runningExperience: runningExperience,
+        intensityPreference: intensityPreference,
         strengthWeekdays: strengthWeekdays.toList(),
         runningWeekdays: runningWeekdays.toList(),
+        weekdayFocusMap: weekdayFocusMap,
+        weeklyCustomConfig: weeklyCustomConfig,
         sessionDurationMinutes: sessionDurationMinutes,
+        clearSessionDuration: sessionDurationMinutes == null,
         preferredTrainingWindow: preferredTrainingWindow,
         timezone: athleteTimezone,
         avgSleepHours: avgSleepHours,
@@ -751,6 +815,11 @@ class OnboardingViewModel extends ChangeNotifier {
       _errorMessage = _extractMessage(profileRes.error);
       notifyListeners();
       return Result.error(profileRes.error);
+    }
+
+    if (!isEditing) {
+      // Generación automática inicial no bloqueante tras completar onboarding.
+      await athleteRepository.generatePlan(forceRegenerate: true);
     }
 
     await draftStorage.clearDraft(_draftUserId);

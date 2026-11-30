@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../../domain/models/onboarding_summary.dart';
 import '../../../core/themes/app_colors.dart';
 import '../../../core/themes/app_tokens.dart';
 import '../../../core/widgets/labeled_text_field.dart';
 import '../../../core/widgets/selectable_option_card.dart';
+import '../../../plan/widgets/weekly_customization_screen.dart';
 import '../../view_models/onboarding_view_model.dart';
 import '../onboarding_labels.dart';
 
@@ -30,6 +32,21 @@ class _StepWeekLifestyleState extends State<StepWeekLifestyle> {
   void dispose() {
     _dietController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openWeeklyCustomization(BuildContext context) async {
+    final vm = widget.viewModel;
+    final result = await Navigator.of(context).push<WeeklyCustomConfig>(
+      MaterialPageRoute(
+        builder: (_) => WeeklyCustomizationScreen(
+          initialConfig: vm.weeklyCustomConfig,
+          returnOnly: true,
+        ),
+      ),
+    );
+    if (result != null) {
+      vm.setWeeklyCustomConfig(result);
+    }
   }
 
   @override
@@ -148,6 +165,67 @@ class _StepWeekLifestyleState extends State<StepWeekLifestyle> {
           onToggle: (code) => vm.toggleWeekday(isStrength: false, code: code),
         ),
 
+        const SizedBox(height: AppSpacing.lg),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.cardLow,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(
+              color: vm.weeklyCustomConfig.hasAnyCustomization
+                  ? AppColors.primary.withValues(alpha: 0.6)
+                  : AppColors.border,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Personalización avanzada de semana (opcional)',
+                style: textTheme.titleSmall,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                vm.weeklyCustomConfig.hasAnyCustomization
+                    ? 'Tienes reglas libres o splits L–D configurados para que la IA los revise.'
+                    : '¿Quieres combinar grupos por día (ej. Brazos + Pecho), elegir CACO/Intervalos o escribir una regla diaria para tu lesión?',
+                style: textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => _openWeeklyCustomization(context),
+                icon: const Icon(Icons.tune, size: 18),
+                label: Text(
+                  vm.weeklyCustomConfig.hasAnyCustomization
+                      ? 'Editar reglas y splits'
+                      : 'Configurar splits y reglas libres',
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: AppSpacing.lg),
+        Text('Nivel de exigencia inicial', style: textTheme.titleMedium),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Define qué tanto quieres que la IA te empuje desde la Semana 1 (siempre sujeto a seguridad y dolor).',
+          style: textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        ...OnboardingLabels.intensityPreferences.entries.map((entry) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: SelectableOptionCard(
+              title: entry.value.title,
+              subtitle: entry.value.subtitle,
+              selected: vm.intensityPreference == entry.key,
+              onTap: () => vm.updateField(() => vm.intensityPreference = entry.key),
+            ),
+          );
+        }),
+
         const SizedBox(height: AppSpacing.md),
         Text('Franja horaria preferida', style: textTheme.titleMedium),
         const SizedBox(height: AppSpacing.sm),
@@ -164,18 +242,30 @@ class _StepWeekLifestyleState extends State<StepWeekLifestyle> {
         ),
 
         const SizedBox(height: AppSpacing.md),
-        Text('Duración típica por sesión', style: textTheme.titleMedium),
+        Text('Tiempo disponible por sesión', style: textTheme.titleMedium),
+        const SizedBox(height: 2),
+        Text(
+          'Si tienes horario ajustado, elige un máximo; si no, la IA ajustará el tiempo según distancia y etapa.',
+          style: textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
+        ),
         const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
-          children: [30, 45, 60, 75, 90].map((minutes) {
-            return ChoiceChipCard(
-              label: '$minutes min',
-              selected: vm.sessionDurationMinutes == minutes,
-              onTap: () => vm.updateField(() => vm.sessionDurationMinutes = minutes),
-            );
-          }).toList(),
+          children: [
+            ChoiceChipCard(
+              label: 'Sin límite (tú decides)',
+              selected: vm.sessionDurationMinutes == null,
+              onTap: () => vm.updateField(() => vm.sessionDurationMinutes = null),
+            ),
+            ...[45, 60, 75, 90].map((minutes) {
+              return ChoiceChipCard(
+                label: 'Máx. $minutes min',
+                selected: vm.sessionDurationMinutes == minutes,
+                onTap: () => vm.updateField(() => vm.sessionDurationMinutes = minutes),
+              );
+            }),
+          ],
         ),
 
         const SizedBox(height: AppSpacing.lg),

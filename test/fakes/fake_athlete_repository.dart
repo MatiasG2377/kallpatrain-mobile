@@ -1,6 +1,7 @@
 import 'package:kallpa_train/data/repositories/athlete_repository.dart';
 import 'package:kallpa_train/data/services/api_client.dart';
 import 'package:kallpa_train/domain/models/onboarding_summary.dart';
+import 'package:kallpa_train/domain/models/training_plan.dart';
 import 'package:kallpa_train/utils/result.dart';
 
 import 'fake_auth_repository.dart';
@@ -30,6 +31,18 @@ class FakeAthleteRepository implements AthleteRepository {
   final List<UserLimitation> _limitations;
   final List<AthleteMetric> _metrics;
   final List<RaceEvent> _raceEvents;
+  TrainingPlan? _currentPlan;
+  final Map<String, double> _zoneScores = {
+    'chest': 0.0,
+    'shoulders': 0.0,
+    'arms': 0.0,
+    'back': 0.0,
+    'core': 0.0,
+    'glutes': 0.0,
+    'legs': 0.0,
+    'cardio': 0.0,
+  };
+  final Map<String, int> _zoneSessions = {};
 
   static const List<EquipmentItem> defaultEquipmentCatalog = [
     EquipmentItem(
@@ -128,6 +141,7 @@ class FakeAthleteRepository implements AthleteRepository {
       primaryGoal: patch.primaryGoal ?? _profile.primaryGoal,
       trainingWhy: patch.trainingWhy ?? _profile.trainingWhy,
       coachingTone: patch.coachingTone ?? _profile.coachingTone,
+      intensityPreference: patch.intensityPreference ?? _profile.intensityPreference,
       targetRaceDistance: _profile.targetRaceDistance,
       targetRaceDate: _profile.targetRaceDate,
       yearsTraining: patch.yearsTraining ?? _profile.yearsTraining,
@@ -141,8 +155,11 @@ class FakeAthleteRepository implements AthleteRepository {
           : (patch.runningDaysPerWeek ?? _profile.runningDaysPerWeek),
       strengthWeekdays: nextStrengthDays,
       runningWeekdays: nextRunDays,
-      sessionDurationMinutes:
-          patch.sessionDurationMinutes ?? _profile.sessionDurationMinutes,
+      weekdayFocusMap: patch.weekdayFocusMap ?? _profile.weekdayFocusMap,
+      weeklyCustomConfig: patch.weeklyCustomConfig ?? _profile.weeklyCustomConfig,
+      sessionDurationMinutes: patch.clearSessionDuration
+          ? null
+          : (patch.sessionDurationMinutes ?? _profile.sessionDurationMinutes),
       preferredTrainingWindow:
           patch.preferredTrainingWindow ?? _profile.preferredTrainingWindow,
       timezone: patch.timezone ?? _profile.timezone,
@@ -358,6 +375,201 @@ class FakeAthleteRepository implements AthleteRepository {
         metricSeries: series,
         limitations: List<UserLimitation>.unmodifiable(_limitations),
         raceEvents: List<RaceEvent>.unmodifiable(_raceEvents),
+      ),
+    );
+  }
+
+  @override
+  Future<Result<TrainingPlan>> generatePlan({bool forceRegenerate = true}) async {
+    if (!forceRegenerate && _currentPlan != null) {
+      return Result.ok(_currentPlan!);
+    }
+    final nextVersion = (_currentPlan?.version ?? 0) + 1;
+    final hasParq = _profile.medicalClearanceRequired;
+    final created = TrainingPlan(
+      id: 'plan-$nextVersion',
+      userId: _profile.userId,
+      version: nextVersion,
+      status: hasParq ? 'needs_clearance' : 'active',
+      title: 'Plan Inicial · Rendimiento Híbrido',
+      coachSummary:
+          'Plan de arranque calibrado para tus sesiones L–D, respetando molestias y equipo.',
+      safetyBanner: hasParq
+          ? 'Aviso PAR-Q activo: mantén esfuerzo RPE <= 6/10 hasta validación médica.'
+          : null,
+      macroPhases: const [
+        MacroPhase(
+          phaseNumber: 1,
+          name: 'Base Técnica',
+          weeks: 'Semanas 1-3',
+          focus: 'Control motor y estabilidad de cadera',
+        ),
+      ],
+      weeklyFocus: 'Técnica limpia y registro de RPE post-sesión.',
+      sourceAgentKey: 'onboarding_plan_architect',
+      sourceAgentVersion: 1,
+      generationMode: 'fallback',
+      isCurrent: true,
+      createdAt: DateTime.now(),
+      sessions: [
+        TrainingSession(
+          id: 'sess-mon-$nextVersion',
+          planId: 'plan-$nextVersion',
+          weekNumber: 1,
+          weekday: 'mon',
+          dayOrder: 0,
+          sessionType: 'strength',
+          title: 'Lunes · Fuerza y Estabilidad',
+          objective: 'Activar glúteo medio y patrón base sin fatiga excesiva.',
+          estimatedMinutes: 45,
+          targetRpe: hasParq ? 6 : 7,
+          status: 'planned',
+          items: const [
+            TrainingSessionItem(
+              id: 'item-1',
+              exerciseId: 'ex-clam-1',
+              orderIndex: 0,
+              blockType: 'rehab',
+              sets: 3,
+              prescription: '12 reps por lado',
+              restSeconds: 45,
+              coachNote: 'Pelvis quieta y control al bajar.',
+              safetyGuardrail: 'Si el dolor supera 2/10 detener.',
+              exercise: PlanExerciseRef(
+                id: 'ex-clam-1',
+                slug: 'clamshell-base',
+                name: 'Clamshell acostado (base)',
+                familySlug: 'clamshell',
+                variantLabel: 'Base sin carga',
+                progressionLevel: 1,
+                trackingType: 'reps',
+                isUnilateral: true,
+                muscleGroup: 'gluteos',
+                primaryMuscles: ['glúteo medio', 'rotadores de cadera'],
+                secondaryMuscles: ['core lateral'],
+                mediaPath: '/media/exercises/clamshell-base.webp',
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+    _currentPlan = created;
+    return Result.ok(created);
+  }
+
+  @override
+  Future<Result<TrainingPlan>> getCurrentPlan() async {
+    final plan = _currentPlan;
+    if (plan == null) {
+      return Result.error(
+        ApiException('Todavía no tienes un plan generado.', statusCode: 404),
+      );
+    }
+    return Result.ok(plan);
+  }
+
+  @override
+  Future<Result<TrainingSession>> submitSessionFeedback(
+    String sessionId, {
+    required String status,
+    int? rpe,
+    int? painLevel,
+    String? nextIntensity,
+    String? notes,
+  }) async {
+    final plan = _currentPlan;
+    if (plan == null) {
+      return Result.error(ApiException('Plan no encontrado.', statusCode: 404));
+    }
+    TrainingSession? updatedSession;
+    final nextSessions = plan.sessions.map((s) {
+      if (s.id != sessionId) return s;
+      updatedSession = TrainingSession(
+        id: s.id,
+        planId: s.planId,
+        weekNumber: s.weekNumber,
+        weekday: s.weekday,
+        dayOrder: s.dayOrder,
+        sessionType: s.sessionType,
+        title: s.title,
+        objective: s.objective,
+        estimatedMinutes: s.estimatedMinutes,
+        targetRpe: s.targetRpe,
+        status: status,
+        completedAt: DateTime.now(),
+        athleteRpe: rpe,
+        athletePainLevel: painLevel,
+        athleteNextIntensity: nextIntensity,
+        athleteNotes: notes,
+        items: s.items,
+      );
+      return updatedSession!;
+    }).toList();
+
+    if (updatedSession == null) {
+      return Result.error(ApiException('Sesión no encontrada.', statusCode: 404));
+    }
+    _currentPlan = TrainingPlan(
+      id: plan.id,
+      userId: plan.userId,
+      version: plan.version,
+      status: plan.status,
+      title: plan.title,
+      coachSummary: plan.coachSummary,
+      safetyBanner: plan.safetyBanner,
+      macroPhases: plan.macroPhases,
+      weeklyFocus: plan.weeklyFocus,
+      sourceAgentKey: plan.sourceAgentKey,
+      sourceAgentVersion: plan.sourceAgentVersion,
+      generationMode: plan.generationMode,
+      isCurrent: plan.isCurrent,
+      createdAt: plan.createdAt,
+      sessions: nextSessions,
+    );
+    if (status == 'completed') {
+      _zoneScores['glutes'] = ((_zoneScores['glutes'] ?? 0) + 3.5).clamp(0.0, 100.0);
+      _zoneSessions['glutes'] = (_zoneSessions['glutes'] ?? 0) + 1;
+      _zoneScores['core'] = ((_zoneScores['core'] ?? 0) + 1.4).clamp(0.0, 100.0);
+      _zoneSessions['core'] = (_zoneSessions['core'] ?? 0) + 1;
+    }
+    return Result.ok(updatedSession!);
+  }
+
+  @override
+  Future<Result<BodyProgressSummary>> getBodyProgress() async {
+    const labels = {
+      'chest': 'Pecho',
+      'shoulders': 'Hombros',
+      'arms': 'Brazos',
+      'back': 'Espalda',
+      'core': 'Core',
+      'glutes': 'Glúteos',
+      'legs': 'Piernas',
+      'cardio': 'Cardio / Base Aeróbica',
+    };
+    final zones = labels.entries.map((entry) {
+      final score = _zoneScores[entry.key] ?? 0.0;
+      final count = _zoneSessions[entry.key] ?? 0;
+      return BodyMuscleZone(
+        zoneKey: entry.key,
+        label: entry.value,
+        scorePct: score,
+        sessionsCount: count,
+        totalEffectiveSets: count * 3,
+        daysSinceTrained: count > 0 ? 0 : null,
+        trend: score > 0 ? 'growing' : 'untrained',
+      );
+    }).toList();
+    final overall = zones.fold<double>(0, (s, z) => s + z.scorePct) / zones.length;
+    return Result.ok(
+      BodyProgressSummary(
+        overallScorePct: overall,
+        levelNumber: overall >= 10 ? 2 : 1,
+        levelLabel: overall >= 10 ? 'Nivel 2 · En Construcción' : 'Nivel 1 · Despertando',
+        totalCompletedSessions: _zoneSessions.values.fold<int>(0, (a, b) => a > b ? a : b),
+        decayGraceDays: 7,
+        zones: zones,
       ),
     );
   }

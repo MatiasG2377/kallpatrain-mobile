@@ -4,6 +4,7 @@ import '../../../data/repositories/athlete_repository.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/services/api_client.dart';
 import '../../../domain/models/onboarding_summary.dart';
+import '../../../domain/models/training_plan.dart';
 import '../../../utils/command.dart';
 import '../../../utils/result.dart';
 
@@ -41,6 +42,12 @@ class HomeViewModel extends ChangeNotifier {
   AthleteEvolutionSummary? _evolution;
   AthleteEvolutionSummary? get evolution => _evolution;
 
+  TrainingPlan? _currentPlan;
+  TrainingPlan? get currentPlan => _currentPlan;
+
+  BodyProgressSummary? _bodyProgress;
+  BodyProgressSummary? get bodyProgress => _bodyProgress;
+
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
@@ -50,6 +57,16 @@ class HomeViewModel extends ChangeNotifier {
     switch (res) {
       case Ok(:final value):
         _evolution = value;
+        final planRes = await athleteRepository.getCurrentPlan();
+        if (planRes is Ok<TrainingPlan>) {
+          _currentPlan = planRes.value;
+        } else {
+          _currentPlan = null;
+        }
+        final bodyRes = await athleteRepository.getBodyProgress();
+        if (bodyRes is Ok<BodyProgressSummary>) {
+          _bodyProgress = bodyRes.value;
+        }
         notifyListeners();
         return const Result.ok(null);
       case Error(:final error):

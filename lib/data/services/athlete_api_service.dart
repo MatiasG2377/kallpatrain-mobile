@@ -1,4 +1,5 @@
 import '../../domain/models/onboarding_summary.dart';
+import '../../domain/models/training_plan.dart';
 import 'api_client.dart';
 
 /// Servicio HTTP stateless para catálogos, perfil, molestias, carreras, métricas y evolución.
@@ -150,6 +151,46 @@ class AthleteApiService {
   Future<AthleteEvolutionSummary> fetchEvolution() async {
     final res = await _apiClient.get<Map<String, dynamic>>('/users/me/evolution');
     return AthleteEvolutionSummary.fromJson(res.data!);
+  }
+
+  Future<TrainingPlan> generatePlan({bool forceRegenerate = true}) async {
+    final res = await _apiClient.post<Map<String, dynamic>>(
+      '/users/me/plan/generate',
+      data: {'force_regenerate': forceRegenerate},
+    );
+    return TrainingPlan.fromJson(res.data!);
+  }
+
+  Future<TrainingPlan> fetchCurrentPlan() async {
+    final res = await _apiClient.get<Map<String, dynamic>>('/users/me/plan/current');
+    return TrainingPlan.fromJson(res.data!);
+  }
+
+  Future<TrainingSession> submitSessionFeedback(
+    String sessionId, {
+    required String status,
+    int? rpe,
+    int? painLevel,
+    String? nextIntensity,
+    String? notes,
+  }) async {
+    final trimmedNotes = notes?.trim();
+    final res = await _apiClient.post<Map<String, dynamic>>(
+      '/users/me/plan/sessions/$sessionId/feedback',
+      data: {
+        'status': status,
+        'athlete_rpe': ?rpe,
+        'athlete_pain_level': ?painLevel,
+        'athlete_next_intensity': ?nextIntensity,
+        if (trimmedNotes != null && trimmedNotes.isNotEmpty) 'athlete_notes': trimmedNotes,
+      },
+    );
+    return TrainingSession.fromJson(res.data!);
+  }
+
+  Future<BodyProgressSummary> fetchBodyProgress() async {
+    final res = await _apiClient.get<Map<String, dynamic>>('/users/me/body-progress');
+    return BodyProgressSummary.fromJson(res.data!);
   }
 
   static String _formatDate(DateTime date) {

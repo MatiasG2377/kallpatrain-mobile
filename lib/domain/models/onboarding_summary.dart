@@ -1,3 +1,122 @@
+/// Configuración combinada de fuerza (múltiples grupos) + running para un día.
+class WeeklyDayCustomConfig {
+  const WeeklyDayCustomConfig({
+    this.runType = 'auto',
+    this.muscleGroups = const [],
+    this.notes,
+  });
+
+  final String runType;
+  final List<String> muscleGroups;
+  final String? notes;
+
+  bool get isCustomized =>
+      runType != 'auto' ||
+      muscleGroups.isNotEmpty ||
+      (notes != null && notes!.trim().isNotEmpty);
+
+  WeeklyDayCustomConfig copyWith({
+    String? runType,
+    List<String>? muscleGroups,
+    String? notes,
+  }) {
+    return WeeklyDayCustomConfig(
+      runType: runType ?? this.runType,
+      muscleGroups: muscleGroups ?? this.muscleGroups,
+      notes: notes ?? this.notes,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final trimmed = notes?.trim();
+    return {
+      'run_type': runType,
+      'muscle_groups': muscleGroups,
+      if (trimmed != null && trimmed.isNotEmpty) 'notes': trimmed,
+    };
+  }
+
+  factory WeeklyDayCustomConfig.fromJson(Map<String, dynamic> json) {
+    return WeeklyDayCustomConfig(
+      runType: json['run_type'] as String? ?? 'auto',
+      muscleGroups: (json['muscle_groups'] as List<dynamic>? ?? const [])
+          .whereType<String>()
+          .toList(),
+      notes: json['notes'] as String?,
+    );
+  }
+}
+
+/// Preferencias avanzadas de semana: refuerzos diarios, nota libre para IA y splits L-D.
+class WeeklyCustomConfig {
+  const WeeklyCustomConfig({
+    this.dailyAddons = const [],
+    this.customRulesNote,
+    this.days = const {},
+  });
+
+  final List<String> dailyAddons;
+  final String? customRulesNote;
+  final Map<String, WeeklyDayCustomConfig> days;
+
+  bool get hasAnyCustomization =>
+      dailyAddons.isNotEmpty ||
+      (customRulesNote != null && customRulesNote!.trim().isNotEmpty) ||
+      days.values.any((d) => d.isCustomized);
+
+  WeeklyCustomConfig copyWith({
+    List<String>? dailyAddons,
+    String? customRulesNote,
+    bool clearNote = false,
+    Map<String, WeeklyDayCustomConfig>? days,
+  }) {
+    return WeeklyCustomConfig(
+      dailyAddons: dailyAddons ?? this.dailyAddons,
+      customRulesNote: clearNote ? null : (customRulesNote ?? this.customRulesNote),
+      days: days ?? this.days,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final trimmedNote = customRulesNote?.trim();
+    final filteredDays = <String, dynamic>{};
+    for (final entry in days.entries) {
+      if (entry.value.isCustomized) {
+        filteredDays[entry.key] = entry.value.toJson();
+      }
+    }
+    return {
+      'daily_addons': dailyAddons,
+      'custom_rules_note':
+          (trimmedNote == null || trimmedNote.isEmpty) ? null : trimmedNote,
+      'days': filteredDays,
+    };
+  }
+
+  factory WeeklyCustomConfig.fromJson(Object? raw) {
+    if (raw is! Map) return const WeeklyCustomConfig();
+    final json = raw.map((k, v) => MapEntry(k.toString(), v));
+    final rawDays = json['days'];
+    final parsedDays = <String, WeeklyDayCustomConfig>{};
+    if (rawDays is Map) {
+      for (final entry in rawDays.entries) {
+        if (entry.value is Map) {
+          parsedDays[entry.key.toString()] = WeeklyDayCustomConfig.fromJson(
+            (entry.value as Map).map((k, v) => MapEntry(k.toString(), v)),
+          );
+        }
+      }
+    }
+    return WeeklyCustomConfig(
+      dailyAddons: (json['daily_addons'] as List<dynamic>? ?? const [])
+          .whereType<String>()
+          .toList(),
+      customRulesNote: json['custom_rules_note'] as String?,
+      days: parsedDays,
+    );
+  }
+}
+
 /// Carrera o evento objetivo de temporada (`A` principal, `B` secundaria, `C` preparatoria).
 class RaceEvent {
   const RaceEvent({
@@ -42,6 +161,7 @@ class UserProfile {
     this.primaryGoal,
     this.trainingWhy,
     this.coachingTone,
+    this.intensityPreference = 'balanced',
     this.targetRaceDistance,
     this.targetRaceDate,
     this.yearsTraining,
@@ -51,6 +171,8 @@ class UserProfile {
     this.runningDaysPerWeek,
     this.strengthWeekdays = const [],
     this.runningWeekdays = const [],
+    this.weekdayFocusMap = const {},
+    this.weeklyCustomConfig = const WeeklyCustomConfig(),
     this.sessionDurationMinutes,
     this.preferredTrainingWindow,
     this.timezone,
@@ -88,6 +210,7 @@ class UserProfile {
   final String? primaryGoal;
   final String? trainingWhy;
   final String? coachingTone;
+  final String intensityPreference;
   final String? targetRaceDistance;
   final DateTime? targetRaceDate;
   final int? yearsTraining;
@@ -97,6 +220,8 @@ class UserProfile {
   final int? runningDaysPerWeek;
   final List<String> strengthWeekdays;
   final List<String> runningWeekdays;
+  final Map<String, String> weekdayFocusMap;
+  final WeeklyCustomConfig weeklyCustomConfig;
   final int? sessionDurationMinutes;
   final String? preferredTrainingWindow;
   final String? timezone;
@@ -135,6 +260,7 @@ class UserProfile {
       primaryGoal: json['primary_goal'] as String?,
       trainingWhy: json['training_why'] as String?,
       coachingTone: json['coaching_tone'] as String?,
+      intensityPreference: json['intensity_preference'] as String? ?? 'balanced',
       targetRaceDistance: json['target_race_distance'] as String?,
       targetRaceDate: _toDate(json['target_race_date']),
       yearsTraining: (json['years_training'] as num?)?.toInt(),
@@ -144,6 +270,8 @@ class UserProfile {
       runningDaysPerWeek: (json['running_days_per_week'] as num?)?.toInt(),
       strengthWeekdays: _toStringList(json['strength_weekdays']),
       runningWeekdays: _toStringList(json['running_weekdays']),
+      weekdayFocusMap: _toStringMap(json['weekday_focus_map']),
+      weeklyCustomConfig: WeeklyCustomConfig.fromJson(json['weekly_custom_config']),
       sessionDurationMinutes: (json['session_duration_minutes'] as num?)?.toInt(),
       preferredTrainingWindow: json['preferred_training_window'] as String?,
       timezone: json['timezone'] as String?,
@@ -193,6 +321,13 @@ class UserProfile {
     }
     return const [];
   }
+
+  static Map<String, String> _toStringMap(Object? raw) {
+    if (raw is Map) {
+      return raw.map((k, v) => MapEntry(k.toString(), v.toString()));
+    }
+    return const {};
+  }
 }
 
 /// Payload parcial enviado a `PATCH /users/me/profile`.
@@ -205,6 +340,7 @@ class UserProfilePatch {
     this.primaryGoal,
     this.trainingWhy,
     this.coachingTone,
+    this.intensityPreference,
     this.yearsTraining,
     this.strengthExperience,
     this.runningExperience,
@@ -212,7 +348,10 @@ class UserProfilePatch {
     this.runningDaysPerWeek,
     this.strengthWeekdays,
     this.runningWeekdays,
+    this.weekdayFocusMap,
+    this.weeklyCustomConfig,
     this.sessionDurationMinutes,
+    this.clearSessionDuration = false,
     this.preferredTrainingWindow,
     this.timezone,
     this.trainingLocation,
@@ -245,6 +384,7 @@ class UserProfilePatch {
   final String? primaryGoal;
   final String? trainingWhy;
   final String? coachingTone;
+  final String? intensityPreference;
   final int? yearsTraining;
   final String? strengthExperience;
   final String? runningExperience;
@@ -252,7 +392,10 @@ class UserProfilePatch {
   final int? runningDaysPerWeek;
   final List<String>? strengthWeekdays;
   final List<String>? runningWeekdays;
+  final Map<String, String>? weekdayFocusMap;
+  final WeeklyCustomConfig? weeklyCustomConfig;
   final int? sessionDurationMinutes;
+  final bool clearSessionDuration;
   final String? preferredTrainingWindow;
   final String? timezone;
   final String? trainingLocation;
@@ -286,6 +429,7 @@ class UserProfilePatch {
       'primary_goal': ?primaryGoal,
       'training_why': ?trainingWhy,
       'coaching_tone': ?coachingTone,
+      'intensity_preference': ?intensityPreference,
       'years_training': ?yearsTraining,
       'strength_experience': ?strengthExperience,
       'running_experience': ?runningExperience,
@@ -293,7 +437,13 @@ class UserProfilePatch {
       'running_days_per_week': ?runningDaysPerWeek,
       'strength_weekdays': ?strengthWeekdays,
       'running_weekdays': ?runningWeekdays,
-      'session_duration_minutes': ?sessionDurationMinutes,
+      'weekday_focus_map': ?weekdayFocusMap,
+      if (weeklyCustomConfig != null)
+        'weekly_custom_config': weeklyCustomConfig!.toJson(),
+      if (clearSessionDuration)
+        'session_duration_minutes': null
+      else
+        'session_duration_minutes': ?sessionDurationMinutes,
       'preferred_training_window': ?preferredTrainingWindow,
       'timezone': ?timezone,
       'training_location': ?trainingLocation,

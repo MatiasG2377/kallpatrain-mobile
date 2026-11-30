@@ -1,4 +1,5 @@
 import '../../domain/models/onboarding_summary.dart';
+import '../../domain/models/training_plan.dart';
 import '../../utils/result.dart';
 
 /// Fuente de verdad del perfil híbrido, catálogos, molestias, temporada y evolución.
@@ -56,4 +57,19 @@ abstract interface class AthleteRepository {
   Future<Result<void>> deleteMetric(String metricId);
 
   Future<Result<AthleteEvolutionSummary>> loadEvolution();
+
+  Future<Result<TrainingPlan>> generatePlan({bool forceRegenerate = true});
+
+  Future<Result<TrainingPlan>> getCurrentPlan();
+
+  Future<Result<TrainingSession>> submitSessionFeedback(
+    String sessionId, {
+    required String status,
+    int? rpe,
+    int? painLevel,
+    String? nextIntensity,
+    String? notes,
+  });
+
+  Future<Result<BodyProgressSummary>> getBodyProgress();
 }

@@ -49,6 +49,69 @@ abstract final class OnboardingLabels {
     ),
   };
 
+  static const Map<String, ({String title, String subtitle})> intensityPreferences = {
+    'conservative': (
+      title: 'Conservador · Progreso suave',
+      subtitle: 'Prioriza técnica y asimilación sin fatiga alta.',
+    ),
+    'balanced': (
+      title: 'Equilibrado · Progresivo',
+      subtitle: 'Sube carga de forma gradual y sostenible cada semana.',
+    ),
+    'challenging': (
+      title: 'Exigente · Alto empuje',
+      subtitle: 'Más volumen e intensidad cuando tus sensaciones y PAR-Q lo permitan.',
+    ),
+  };
+
+  static const Map<String, String> weekdayFocusOptions = {
+    'auto': 'Lo decide la IA',
+    'lower_body': 'Piernas / Cadera',
+    'upper_body': 'Brazos y Torso',
+    'full_body': 'Cuerpo completo',
+    'core_rehab': 'Core y Estabilidad',
+    'run_easy': 'Running Base',
+    'run_long': 'Tirada Larga (km)',
+    'hybrid': 'Híbrido (Fuerza + Run)',
+  };
+
+  static const Map<String, String> customRunTypes = {
+    'auto': 'IA decide',
+    'none': 'Sin running',
+    'caco': 'CACO (Caminar / Correr)',
+    'easy_run': 'Easy Run (Z2)',
+    'intervals': 'Intervalos / Series',
+    'tempo': 'Tempo controlado',
+    'long_run': 'Tirada Larga (km)',
+  };
+
+  static const Map<String, String> customMuscleGroups = {
+    'full_body': 'Full Body',
+    'legs': 'Piernas',
+    'glutes': 'Glúteo',
+    'arms': 'Brazos',
+    'chest': 'Pecho',
+    'back': 'Espalda',
+    'shoulders': 'Hombros',
+    'core': 'Core',
+    'rehab': 'Rehab / Rodilla',
+  };
+
+  static const Map<String, ({String title, String subtitle})> dailyAddons = {
+    'legs_rehab': (
+      title: 'Pierna y glúteo diario (rehab)',
+      subtitle: 'Añade 1–2 ejercicios suaves de rodilla/cadera en cada día de entreno.',
+    ),
+    'core': (
+      title: 'Core breve diario',
+      subtitle: 'Incluye un bloque corto de estabilidad lumbar/abdominal cada sesión.',
+    ),
+    'mobility': (
+      title: 'Movilidad RAMP pre-sesión',
+      subtitle: 'Calentamiento articular guiado antes de empezar.',
+    ),
+  };
+
   static const List<String> motivationPresets = [
     'Tener más energía en el día',
     'Correr sin dolor de rodilla',
@@ -203,6 +266,10 @@ abstract final class OnboardingLabels {
   static String locationTitle(String? key) => locations[key]?.title ?? 'Por definir';
   static String raceTitle(String? key) => raceDistances[key] ?? 'Sin carrera';
   static String toneTitle(String? key) => coachingTones[key]?.title ?? 'Cercano';
+  static String intensityTitle(String? key) =>
+      intensityPreferences[key]?.title ?? 'Equilibrado · Progresivo';
+  static String weekdayFocusLabel(String? key) =>
+      weekdayFocusOptions[key] ?? 'Lo decide la IA';
   static String severityLabel(String key) => severities[key] ?? key;
   static String metricLabel(String key) => metrics[key]?.label ?? key;
 

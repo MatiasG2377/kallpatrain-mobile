@@ -8,6 +8,9 @@ import '../ui/auth/widgets/register_screen.dart';
 import '../ui/core/widgets/splash_screen.dart';
 import '../ui/home/widgets/home_screen.dart';
 import '../ui/onboarding/widgets/onboarding_screen.dart';
+import '../ui/plan/widgets/body_progress_screen.dart';
+import '../ui/plan/widgets/plan_screen.dart';
+import '../ui/plan/widgets/weekly_customization_screen.dart';
 import 'routes.dart';
 
 /// Crea la configuración declarativa de [GoRouter] sincronizada con [AuthRepository].
@@ -45,6 +48,18 @@ GoRouter createAppRouter(AuthRepository authRepository) {
           if (session == null) return const SplashScreen();
           return HomeScreen(session: session);
         },
+      ),
+      GoRoute(
+        path: Routes.plan,
+        builder: (context, state) => const PlanScreen(),
+      ),
+      GoRoute(
+        path: Routes.weeklyCustomization,
+        builder: (context, state) => const WeeklyCustomizationScreen(),
+      ),
+      GoRoute(
+        path: Routes.bodyProgress,
+        builder: (context, state) => const BodyProgressScreen(),
       ),
     ],
   );

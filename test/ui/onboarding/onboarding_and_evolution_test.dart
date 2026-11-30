@@ -289,7 +289,14 @@ void main() {
     await tester.tap(find.text('Finalizar perfil'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Abrir Mi Plan'), findsOneWidget);
     expect(find.text('Tu evolución'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Registrar avance'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Registrar avance'));
     await tester.pumpAndSettle();
 
