@@ -10,7 +10,9 @@ import '../../core/widgets/inline_error_banner.dart';
 
 /// Mapa corporal gamificado con porcentaje de fuerza/estímulo por grupo muscular.
 class BodyProgressScreen extends StatefulWidget {
-  const BodyProgressScreen({super.key});
+  const BodyProgressScreen({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   State<BodyProgressScreen> createState() => _BodyProgressScreenState();
@@ -59,9 +61,18 @@ class _BodyProgressScreenState extends State<BodyProgressScreen> {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
+        automaticallyImplyLeading: !widget.embedded,
         backgroundColor: AppColors.canvas,
         surfaceTintColor: Colors.transparent,
         title: const Text('Mapa Muscular'),
+        actions: [
+          if (widget.embedded)
+            IconButton(
+              tooltip: 'Actualizar',
+              onPressed: _load,
+              icon: const Icon(Icons.refresh, color: AppColors.textSecondary),
+            ),
+        ],
       ),
       body: SafeArea(
         child: RefreshIndicator(

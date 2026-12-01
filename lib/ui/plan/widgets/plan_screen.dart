@@ -33,9 +33,16 @@ const _weekdayFullLabels = <String, String>{
 
 /// Pantalla "Mi Plan": resumen del coach IA, macro-fases, sesiones L-D y feedback RPE/dolor.
 class PlanScreen extends StatefulWidget {
-  const PlanScreen({super.key, this.viewModel});
+  const PlanScreen({
+    super.key,
+    this.viewModel,
+    this.embedded = false,
+    this.onOpenMap,
+  });
 
   final PlanViewModel? viewModel;
+  final bool embedded;
+  final VoidCallback? onOpenMap;
 
   @override
   State<PlanScreen> createState() => _PlanScreenState();
@@ -80,7 +87,12 @@ class _PlanScreenState extends State<PlanScreen> {
             action: SnackBarAction(
               label: 'Ver %',
               onPressed: () {
-                if (mounted) context.push(Routes.bodyProgress);
+                if (!mounted) return;
+                if (widget.onOpenMap != null) {
+                  widget.onOpenMap!();
+                } else {
+                  context.push(Routes.bodyProgress);
+                }
               },
             ),
           ),
@@ -114,15 +126,17 @@ class _PlanScreenState extends State<PlanScreen> {
         return Scaffold(
           backgroundColor: AppColors.canvas,
           appBar: AppBar(
+            automaticallyImplyLeading: !widget.embedded,
             backgroundColor: AppColors.canvas,
             surfaceTintColor: Colors.transparent,
             title: const Text('Mi Plan IA'),
             actions: [
-              IconButton(
-                tooltip: 'Mapa muscular',
-                onPressed: () => context.push(Routes.bodyProgress),
-                icon: const Icon(Icons.accessibility_new, color: AppColors.primaryText),
-              ),
+              if (!widget.embedded)
+                IconButton(
+                  tooltip: 'Mapa muscular',
+                  onPressed: () => context.push(Routes.bodyProgress),
+                  icon: const Icon(Icons.accessibility_new, color: AppColors.primaryText),
+                ),
               IconButton(
                 tooltip: 'Personalizar semana',
                 onPressed: isBusy ? null : _openCustomization,
