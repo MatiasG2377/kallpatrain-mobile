@@ -6,6 +6,7 @@ import '../../../data/repositories/athlete_repository.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../domain/models/auth_session.dart';
 import '../../../domain/models/onboarding_summary.dart';
+import '../../../domain/models/readiness.dart';
 import '../../../domain/models/training_plan.dart';
 import '../../../routing/routes.dart';
 import '../../core/themes/app_colors.dart';
@@ -15,6 +16,7 @@ import '../../core/widgets/inline_error_banner.dart';
 import '../../onboarding/widgets/onboarding_labels.dart';
 import '../../plan/widgets/body_progress_screen.dart';
 import '../../plan/widgets/plan_screen.dart';
+import '../../plan/widgets/workout_session_screen.dart';
 import '../view_models/home_view_model.dart';
 
 const _weekdayCodes = <({String code, String short, String full})>[
@@ -247,6 +249,7 @@ class _HomeTodayTab extends StatelessWidget {
         viewModel.loadEvolution,
         viewModel.logEntry,
         viewModel.updateLimitation,
+        viewModel.submitCheckin,
       ]),
       builder: (context, _) {
         final evo = viewModel.evolution;
@@ -272,69 +275,75 @@ class _HomeTodayTab extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                const BrandMark(size: 28),
-                                const SizedBox(width: 10),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.cardLow,
-                                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                                    border: Border.all(color: AppColors.border),
-                                  ),
-                                  child: Text(
-                                    'HOY · ${_weekdayFullLabel(todayCode).toUpperCase()}',
-                                    style: textTheme.labelMedium?.copyWith(
-                                      color: AppColors.primaryText,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                IconButton(
-                                  tooltip: 'Personalizar splits y reglas IA',
-                                  onPressed: onOpenCustomizeWeek,
-                                  constraints: const BoxConstraints(
-                                    minWidth: AppSpacing.minTouchTarget,
-                                    minHeight: AppSpacing.minTouchTarget,
-                                  ),
-                                  icon: const Icon(
-                                    Icons.tune,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                                InkWell(
-                                  onTap: onOpenProfileTab,
-                                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                                  child: Container(
-                                    width: 40,
-                                    height: 40,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.cardHigh,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: AppColors.borderStrong),
-                                    ),
-                                    child: Text(
-                                      _initialsFor(user),
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.primaryText,
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  const BrandMark(size: 26),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.cardLow,
+                                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                                        border: Border.all(color: AppColors.border),
+                                      ),
+                                      child: Text(
+                                        'HOY · ${_weekdayFullLabel(todayCode).toUpperCase()}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.labelMedium?.copyWith(
+                                          color: AppColors.primaryText,
+                                          fontSize: 11,
+                                        ),
                                       ),
                                     ),
                                   ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              tooltip: 'Personalizar splits y reglas IA',
+                              onPressed: onOpenCustomizeWeek,
+                              constraints: const BoxConstraints(
+                                minWidth: 44,
+                                minHeight: 44,
+                              ),
+                              icon: const Icon(
+                                Icons.tune,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            Semantics(
+                              button: true,
+                              label: 'Abrir perfil',
+                              child: InkWell(
+                                onTap: onOpenProfileTab,
+                                borderRadius: BorderRadius.circular(AppRadius.pill),
+                                child: Container(
+                                  width: 44,
+                                  height: 44,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.cardHigh,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: AppColors.borderStrong),
+                                  ),
+                                  child: Text(
+                                    _initialsFor(user),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.primaryText,
+                                    ),
+                                  ),
                                 ),
-                              ],
+                              ),
                             ),
                           ],
                         ),
@@ -378,7 +387,7 @@ class _HomeTodayTab extends StatelessWidget {
                               margin: const EdgeInsets.only(bottom: AppSpacing.md),
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF2B2112),
+                                color: AppColors.warningSurface,
                                 borderRadius: BorderRadius.circular(AppRadius.card),
                                 border: Border.all(color: AppColors.warning),
                               ),
@@ -403,11 +412,44 @@ class _HomeTodayTab extends StatelessWidget {
                                 ],
                               ),
                             ),
+                          _ReadinessCard(
+                            readiness: viewModel.readiness,
+                            submitting: viewModel.submitCheckin.running,
+                            onCheckin: () => _openCheckinSheet(
+                              context,
+                              viewModel,
+                              evo.limitations,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
                           _PlanHeroCard(
                             plan: plan,
                             todayCode: todayCode,
                             onOpenPlan: onOpenPlanTab,
                             onCustomizeWeek: onOpenCustomizeWeek,
+                            onStartSession: (session) async {
+                              final repo = context.read<AthleteRepository>();
+                              final completed =
+                                  await Navigator.of(context).push<bool>(
+                                MaterialPageRoute(
+                                  builder: (_) => WorkoutSessionScreen(
+                                    session: session,
+                                    onSubmitFeedback: (input) =>
+                                        repo.submitSessionFeedback(
+                                      input.sessionId,
+                                      status: input.status,
+                                      rpe: input.rpe,
+                                      painLevel: input.painLevel,
+                                      nextIntensity: input.nextIntensity,
+                                      notes: input.notes,
+                                    ),
+                                  ),
+                                ),
+                              );
+                              if (completed == true && context.mounted) {
+                                await viewModel.loadEvolution.execute();
+                              }
+                            },
                           ),
                           const SizedBox(height: AppSpacing.md),
                           _QuickMetricsGrid(
@@ -523,18 +565,416 @@ class _HomeTodayTab extends StatelessWidget {
   }
 }
 
+Future<void> _openCheckinSheet(
+  BuildContext context,
+  HomeViewModel viewModel,
+  List<UserLimitation> limitations,
+) async {
+  final active = limitations.where((l) => l.isActive).toList();
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
+    ),
+    builder: (_) => _CheckinSheet(
+      activeLimitations: active,
+      onSubmit: viewModel.submitCheckin.execute,
+      submitting: viewModel.submitCheckin.running,
+    ),
+  );
+}
+
+/// Tarjeta de triaje diario: muestra el veto determinista de la IA.
+class _ReadinessCard extends StatelessWidget {
+  const _ReadinessCard({
+    required this.readiness,
+    required this.onCheckin,
+    required this.submitting,
+  });
+
+  final ReadinessToday? readiness;
+  final VoidCallback onCheckin;
+  final bool submitting;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final decision = readiness?.decision;
+    final hasCheckin = readiness?.checkin != null;
+
+    late final Color accent;
+    late final Color surface;
+    late final IconData icon;
+    late final String title;
+    late final String message;
+
+    switch (decision?.decision) {
+      case 'seek_medical':
+        accent = AppColors.danger;
+        surface = AppColors.dangerSurface;
+        icon = Icons.medical_services_outlined;
+        title = 'Parar y consultar';
+        message = decision!.reason.isNotEmpty
+            ? decision.reason
+            : 'Tu dolor reportado requiere valoración médica antes de entrenar.';
+      case 'hold_all':
+        accent = AppColors.danger;
+        surface = AppColors.dangerSurface;
+        icon = Icons.pause_circle_outline;
+        title = 'Hoy toca descansar';
+        message = decision!.reason.isNotEmpty
+            ? decision.reason
+            : 'Las reglas clínicas bloquean el entrenamiento de hoy.';
+      case 'hold_running':
+        accent = AppColors.warning;
+        surface = AppColors.warningSurface;
+        icon = Icons.directions_walk;
+        title = 'Hoy no corras';
+        message = decision!.reason.isNotEmpty
+            ? decision.reason
+            : 'Cambiamos la carrera por trabajo protector de bajo impacto.';
+      case 'go_reduced':
+        accent = AppColors.primary;
+        surface = AppColors.cardHigh;
+        icon = Icons.trending_down;
+        title = 'Bajamos la carga';
+        message = decision!.reason.isNotEmpty
+            ? decision.reason
+            : 'Entrena, pero con menos volumen e intensidad de lo previsto.';
+      case 'go':
+        accent = AppColors.success;
+        surface = AppColors.cardHigh;
+        icon = Icons.bolt;
+        title = 'Luz verde';
+        message = decision!.reason.isNotEmpty
+            ? decision.reason
+            : 'Sin señales de riesgo hoy: respeta el plan y avisa si algo cambia.';
+      default:
+        accent = AppColors.info;
+        surface = AppColors.cardLow;
+        icon = Icons.self_improvement;
+        title = '¿Cómo te sientes hoy?';
+        message = 'Check-in de 20 segundos: dolor, sueño y fatiga. La IA puede '
+            'recomendarte no correr si las molestias persisten.';
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: accent.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Icon(icon, color: accent, size: 18),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: textTheme.titleSmall?.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (decision != null)
+                Text(
+                  _decisionLabel(decision.decision),
+                  style: textTheme.labelSmall?.copyWith(color: accent),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            style: textTheme.bodyMedium?.copyWith(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+            ),
+          ),
+          if (decision?.recheckAfterHours != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Reevalúa en ${decision!.recheckAfterHours} h.',
+              style: textTheme.labelSmall?.copyWith(color: AppColors.textMuted),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.tonal(
+              onPressed: submitting ? null : onCheckin,
+              style: FilledButton.styleFrom(
+                backgroundColor: accent.withValues(alpha: 0.18),
+                foregroundColor: accent,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                minimumSize: const Size(0, 36),
+              ),
+              child: Text(
+                submitting
+                    ? 'Guardando…'
+                    : hasCheckin
+                        ? 'Actualizar check-in'
+                        : 'Hacer check-in',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _decisionLabel(String decision) {
+    switch (decision) {
+      case 'seek_medical':
+        return 'CONSULTA MÉDICA';
+      case 'hold_all':
+        return 'DESCANSO';
+      case 'hold_running':
+        return 'SIN CARRERA';
+      case 'go_reduced':
+        return 'CARGA REDUCIDA';
+      case 'go':
+        return 'ADELANTE';
+      default:
+        return decision.toUpperCase();
+    }
+  }
+}
+
+/// Bottom sheet de check-in diario con dolor actual/24 h, sueño y fatiga.
+class _CheckinSheet extends StatefulWidget {
+  const _CheckinSheet({
+    required this.activeLimitations,
+    required this.onSubmit,
+    required this.submitting,
+  });
+
+  final List<UserLimitation> activeLimitations;
+  final Future<void> Function(DailyCheckinInput input) onSubmit;
+  final bool submitting;
+
+  @override
+  State<_CheckinSheet> createState() => _CheckinSheetState();
+}
+
+class _CheckinSheetState extends State<_CheckinSheet> {
+  int _painNow = 0;
+  int _pain24h = 0;
+  double _sleepHours = 7.5;
+  int _fatigue = 3;
+  int? _injuryTagId;
+  final _noteController = TextEditingController();
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.activeLimitations.length == 1) {
+      _injuryTagId = widget.activeLimitations.first.injuryTagId;
+    }
+  }
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    setState(() => _saving = true);
+    final note = _noteController.text.trim();
+    await widget.onSubmit((
+      painNow: _painNow,
+      pain24h: _pain24h,
+      injuryTagId: _injuryTagId,
+      sleepHours: _sleepHours,
+      fatigue: _fatigue,
+      note: note.isEmpty ? null : note,
+    ));
+    if (!mounted) return;
+    setState(() => _saving = false);
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottomInset),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.borderStrong,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text('Check-in de hoy', style: textTheme.headlineSmall),
+            const SizedBox(height: 4),
+            Text(
+              'Sé honesto: si hay dolor, la IA puede cambiarte o vetarte la sesión.',
+              style: textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
+            ),
+            const SizedBox(height: 16),
+            _SliderRow(
+              label: 'Dolor ahora',
+              value: _painNow.toDouble(),
+              max: 10,
+              divisions: 10,
+              display: '$_painNow/10',
+              onChanged: (v) => setState(() => _painNow = v.round()),
+            ),
+            _SliderRow(
+              label: 'Dolor últimas 24 h',
+              value: _pain24h.toDouble(),
+              max: 10,
+              divisions: 10,
+              display: '$_pain24h/10',
+              onChanged: (v) => setState(() => _pain24h = v.round()),
+            ),
+            _SliderRow(
+              label: 'Sueño',
+              value: _sleepHours,
+              max: 12,
+              divisions: 24,
+              display: '${_sleepHours.toStringAsFixed(1)} h',
+              onChanged: (v) => setState(() => _sleepHours = v),
+            ),
+            _SliderRow(
+              label: 'Fatiga',
+              value: _fatigue.toDouble(),
+              max: 10,
+              divisions: 10,
+              display: '$_fatigue/10',
+              onChanged: (v) => setState(() => _fatigue = v.round()),
+            ),
+            if (widget.activeLimitations.length > 1) ...[
+              const SizedBox(height: 8),
+              DropdownButtonFormField<int>(
+                initialValue: _injuryTagId,
+                decoration: const InputDecoration(labelText: '¿Dónde duele?'),
+                dropdownColor: AppColors.cardHigh,
+                items: widget.activeLimitations
+                    .map(
+                      (l) => DropdownMenuItem(
+                        value: l.injuryTagId,
+                        child: Text(l.injuryTag.name),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) => setState(() => _injuryTagId = v),
+              ),
+            ],
+            const SizedBox(height: 12),
+            TextField(
+              controller: _noteController,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Nota (opcional)',
+                hintText: 'Ej. molestia al bajar escaleras',
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _saving || widget.submitting ? null : _submit,
+                child: Text(_saving ? 'Evaluando…' : 'Evaluar mi día'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SliderRow extends StatelessWidget {
+  const _SliderRow({
+    required this.label,
+    required this.value,
+    required this.max,
+    required this.divisions,
+    required this.display,
+    required this.onChanged,
+  });
+
+  final String label;
+  final double value;
+  final double max;
+  final int divisions;
+  final String display;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: textTheme.bodySmall),
+            Text(
+              display,
+              style: textTheme.bodySmall?.copyWith(color: AppColors.primaryText),
+            ),
+          ],
+        ),
+        Slider(
+          value: value,
+          max: max,
+          divisions: divisions,
+          activeColor: AppColors.primary,
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
+}
+
 class _PlanHeroCard extends StatelessWidget {
   const _PlanHeroCard({
     required this.plan,
     required this.todayCode,
     required this.onOpenPlan,
     required this.onCustomizeWeek,
+    required this.onStartSession,
   });
 
   final TrainingPlan? plan;
   final String todayCode;
   final VoidCallback onOpenPlan;
   final VoidCallback onCustomizeWeek;
+  final Future<void> Function(TrainingSession session) onStartSession;
 
   @override
   Widget build(BuildContext context) {
@@ -563,11 +1003,11 @@ class _PlanHeroCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_awesome, color: AppColors.primaryText, size: 18),
-              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  hasPlan ? 'Tu Plan Semanal IA · v${plan!.version}' : 'Tu Plan Inicial IA',
+                  hasPlan ? 'Plan semanal · v${plan!.version}' : 'Microciclo Semana 1',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -584,7 +1024,7 @@ class _PlanHeroCard extends StatelessWidget {
                     border: Border.all(color: AppColors.borderStrong),
                   ),
                   child: Text(
-                    '$completedSessions/${plan!.sessions.length} completadas',
+                    '$completedSessions/${plan!.sessions.length} hechas',
                     style: textTheme.labelMedium?.copyWith(
                       fontSize: 11,
                       color: completedSessions == plan!.sessions.length &&
@@ -596,14 +1036,14 @@ class _PlanHeroCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             hasPlan
                 ? (todaySession != null
                     ? 'Hoy: ${todaySession.title}'
                     : '${_weekdayFullLabel(todayCode)}: Recuperación activa')
                 : 'Activa tu microciclo Semana 1',
-            style: textTheme.titleMedium?.copyWith(fontSize: 17),
+            style: textTheme.titleMedium?.copyWith(fontSize: 18),
           ),
           const SizedBox(height: 4),
           Text(
@@ -623,7 +1063,7 @@ class _PlanHeroCard extends StatelessWidget {
               const SizedBox(height: 12),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
@@ -632,22 +1072,16 @@ class _PlanHeroCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'BLOQUE DESTACADO DE HOY',
-                      style: textTheme.labelMedium?.copyWith(
-                        fontSize: 10,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
                     ...todaySession.items.take(2).map(
                           (item) => Padding(
-                            padding: const EdgeInsets.only(bottom: 4),
+                            padding: const EdgeInsets.only(bottom: 6),
                             child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Container(
                                   width: 6,
                                   height: 6,
+                                  margin: const EdgeInsets.only(top: 6),
                                   decoration: const BoxDecoration(
                                     color: AppColors.primary,
                                     shape: BoxShape.circle,
@@ -655,25 +1089,30 @@ class _PlanHeroCard extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
-                                  child: Text(
-                                    item.exercise?.name ?? 'Bloque guiado',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  '${item.sets}× ${item.prescription}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: textTheme.labelMedium?.copyWith(
-                                    fontSize: 11,
-                                    color: AppColors.secondary,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.exercise?.name ?? 'Bloque guiado',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 1),
+                                      Text(
+                                        '${item.sets}× ${item.prescription}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.labelMedium?.copyWith(
+                                          fontSize: 11,
+                                          color: AppColors.secondary,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -686,23 +1125,70 @@ class _PlanHeroCard extends StatelessWidget {
             ],
           ],
           const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: onOpenPlan,
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: Text(hasPlan ? 'Abrir Mi Plan' : 'Generar Mi Plan'),
+          if (todaySession != null && todaySession.items.isNotEmpty) ...[
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () => onStartSession(todaySession!),
+                icon: Icon(
+                  todaySession.status == 'completed'
+                      ? Icons.replay_rounded
+                      : Icons.play_arrow_rounded,
+                ),
+                label: Text(
+                  todaySession.status == 'completed'
+                      ? 'Repetir entreno de hoy'
+                      : 'Iniciar entreno de hoy',
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: onCustomizeWeek,
-              icon: const Icon(Icons.tune, size: 18),
-              label: const Text('Personalizar splits y reglas IA'),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: onOpenPlan,
+                    child: const Text(
+                      'Ver semana',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: onCustomizeWeek,
+                    child: const Text(
+                      'Personalizar',
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
+          ] else ...[
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: onOpenPlan,
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: Text(hasPlan ? 'Abrir Mi Plan' : 'Generar Mi Plan'),
+              ),
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: onCustomizeWeek,
+                icon: const Icon(Icons.tune, size: 18),
+                label: const Text('Personalizar splits y reglas IA'),
+              ),
+            ),
+          ],
         ],
       ),
     );

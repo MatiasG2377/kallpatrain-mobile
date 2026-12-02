@@ -65,12 +65,12 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(
-        find.text('Brazos'),
+        find.text('Brazos y Hombros'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Brazos'));
+      await tester.tap(find.text('Brazos y Hombros'));
       await tester.tap(find.text('Pecho'));
       await tester.tap(find.text('CACO (Caminar / Correr)'));
       await tester.pumpAndSettle();
@@ -85,7 +85,7 @@ void main() {
         cfg.customRulesNote,
         'Todos los días un poco de pierna y glúteo como rehabilitación de rodilla.',
       );
-      expect(cfg.days['mon']?.muscleGroups, ['arms', 'chest']);
+      expect(cfg.days['mon']?.muscleGroups, ['arms', 'shoulders', 'chest']);
       expect(cfg.days['mon']?.runType, 'caco');
     },
   );

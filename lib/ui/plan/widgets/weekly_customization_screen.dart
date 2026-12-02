@@ -91,19 +91,46 @@ class _WeeklyCustomizationScreenState extends State<WeeklyCustomizationScreen> {
     });
   }
 
-  void _toggleDayMuscle(String dayCode, String groupKey) {
+  static const List<({String label, List<String> keys})> _generalMuscleSplits = [
+    (label: 'Piernas y Glúteos', keys: ['legs', 'glutes']),
+    (label: 'Brazos y Hombros', keys: ['arms', 'shoulders']),
+    (label: 'Pecho', keys: ['chest']),
+    (label: 'Espalda', keys: ['back']),
+    (label: 'Core y Rehab', keys: ['core', 'rehab']),
+    (label: 'Full Body', keys: ['full_body']),
+  ];
+
+  void _toggleDayMuscleGroup(String dayCode, List<String> groupKeys) {
     final days = Map<String, WeeklyDayCustomConfig>.of(_config.days);
     final current = days[dayCode] ?? const WeeklyDayCustomConfig();
     final nextGroups = List<String>.of(current.muscleGroups);
-    if (nextGroups.contains(groupKey)) {
-      nextGroups.remove(groupKey);
+    final allSelected = groupKeys.every(nextGroups.contains);
+    if (allSelected) {
+      nextGroups.removeWhere(groupKeys.contains);
     } else {
-      nextGroups.add(groupKey);
+      for (final key in groupKeys) {
+        if (!nextGroups.contains(key)) nextGroups.add(key);
+      }
     }
     days[dayCode] = current.copyWith(muscleGroups: nextGroups);
     setState(() {
       _config = _config.copyWith(days: days);
     });
+  }
+
+  List<String> _summarizeDayGroups(List<String> groups) {
+    final remaining = List<String>.of(groups);
+    final labels = <String>[];
+    for (final split in _generalMuscleSplits) {
+      if (split.keys.every(remaining.contains)) {
+        labels.add(split.label);
+        remaining.removeWhere(split.keys.contains);
+      }
+    }
+    for (final key in remaining) {
+      labels.add(OnboardingLabels.customMuscleGroups[key] ?? key);
+    }
+    return labels;
   }
 
   void _setDayRunType(String dayCode, String runType) {
@@ -244,9 +271,7 @@ class _WeeklyCustomizationScreenState extends State<WeeklyCustomizationScreen> {
                           final dayCfg =
                               _config.days[day.code] ?? const WeeklyDayCustomConfig();
                           final summaryBits = <String>[
-                            ...dayCfg.muscleGroups.map(
-                              (g) => OnboardingLabels.customMuscleGroups[g] ?? g,
-                            ),
+                            ..._summarizeDayGroups(dayCfg.muscleGroups),
                             if (dayCfg.runType != 'auto')
                               OnboardingLabels.customRunTypes[dayCfg.runType] ??
                                   dayCfg.runType,
@@ -309,15 +334,15 @@ class _WeeklyCustomizationScreenState extends State<WeeklyCustomizationScreen> {
                                     Wrap(
                                       spacing: 6,
                                       runSpacing: 6,
-                                      children: OnboardingLabels
-                                          .customMuscleGroups.entries
-                                          .map((entry) {
+                                      children: _generalMuscleSplits.map((split) {
+                                        final selected = split.keys.every(
+                                          dayCfg.muscleGroups.contains,
+                                        );
                                         return ChoiceChipCard(
-                                          label: entry.value,
-                                          selected: dayCfg.muscleGroups
-                                              .contains(entry.key),
-                                          onTap: () => _toggleDayMuscle(
-                                              day.code, entry.key),
+                                          label: split.label,
+                                          selected: selected,
+                                          onTap: () => _toggleDayMuscleGroup(
+                                              day.code, split.keys),
                                         );
                                       }).toList(),
                                     ),

@@ -1,4 +1,5 @@
 import '../../domain/models/onboarding_summary.dart';
+import '../../domain/models/readiness.dart';
 import '../../domain/models/training_plan.dart';
 import '../../utils/result.dart';
 
@@ -72,4 +73,26 @@ abstract interface class AthleteRepository {
   });
 
   Future<Result<BodyProgressSummary>> getBodyProgress();
+
+  Future<Result<ReadinessToday>> getTodayReadiness();
+
+  Future<Result<CheckinResult>> createCheckin({
+    required int painNow,
+    int? pain24h,
+    int? injuryTagId,
+    double? sleepHours,
+    int? fatigue,
+    String? note,
+    String? sessionId,
+  });
+
+  Future<Result<SessionReadinessResult>> evaluateSessionReadiness(
+    String sessionId, {
+    int? painNow,
+    int? pain24h,
+    int? injuryTagId,
+    double? sleepHours,
+    int? fatigue,
+    String? note,
+  });
 }

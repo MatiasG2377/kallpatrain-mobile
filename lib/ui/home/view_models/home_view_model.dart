@@ -4,6 +4,7 @@ import '../../../data/repositories/athlete_repository.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/services/api_client.dart';
 import '../../../domain/models/onboarding_summary.dart';
+import '../../../domain/models/readiness.dart';
 import '../../../domain/models/training_plan.dart';
 import '../../../utils/command.dart';
 import '../../../utils/result.dart';
@@ -13,6 +14,15 @@ typedef NewEvolutionEntry = ({
   double value,
   String unit,
   String? notes,
+});
+
+typedef DailyCheckinInput = ({
+  int painNow,
+  int? pain24h,
+  int? injuryTagId,
+  double? sleepHours,
+  int? fatigue,
+  String? note,
 });
 
 typedef LimitationEvolutionUpdate = ({
@@ -30,6 +40,7 @@ class HomeViewModel extends ChangeNotifier {
     loadEvolution = Command0(_loadEvolution)..execute();
     logEntry = Command1(_logEntry);
     updateLimitation = Command1(_updateLimitation);
+    submitCheckin = Command1(_submitCheckin);
   }
 
   final AthleteRepository athleteRepository;
@@ -38,6 +49,7 @@ class HomeViewModel extends ChangeNotifier {
   late final Command0<void> loadEvolution;
   late final Command1<void, NewEvolutionEntry> logEntry;
   late final Command1<void, LimitationEvolutionUpdate> updateLimitation;
+  late final Command1<void, DailyCheckinInput> submitCheckin;
 
   AthleteEvolutionSummary? _evolution;
   AthleteEvolutionSummary? get evolution => _evolution;
@@ -47,6 +59,9 @@ class HomeViewModel extends ChangeNotifier {
 
   BodyProgressSummary? _bodyProgress;
   BodyProgressSummary? get bodyProgress => _bodyProgress;
+
+  ReadinessToday? _readiness;
+  ReadinessToday? get readiness => _readiness;
 
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
@@ -66,6 +81,12 @@ class HomeViewModel extends ChangeNotifier {
         final bodyRes = await athleteRepository.getBodyProgress();
         if (bodyRes is Ok<BodyProgressSummary>) {
           _bodyProgress = bodyRes.value;
+        }
+        final readinessRes = await athleteRepository.getTodayReadiness();
+        if (readinessRes is Ok<ReadinessToday>) {
+          _readiness = readinessRes.value;
+        } else {
+          _readiness = null;
         }
         notifyListeners();
         return const Result.ok(null);
@@ -123,6 +144,24 @@ class HomeViewModel extends ChangeNotifier {
     return _loadEvolution();
   }
 
+  Future<Result<void>> _submitCheckin(DailyCheckinInput input) async {
+    _errorMessage = null;
+    final res = await athleteRepository.createCheckin(
+      painNow: input.painNow,
+      pain24h: input.pain24h,
+      injuryTagId: input.injuryTagId,
+      sleepHours: input.sleepHours,
+      fatigue: input.fatigue,
+      note: input.note,
+    );
+    if (res is Error<CheckinResult>) {
+      _errorMessage = _extractMessage(res.error);
+      notifyListeners();
+      return Result.error(res.error);
+    }
+    return _loadEvolution();
+  }
+
   String _extractMessage(Exception error) {
     return error is ApiException
         ? error.message
@@ -134,6 +173,7 @@ class HomeViewModel extends ChangeNotifier {
     loadEvolution.dispose();
     logEntry.dispose();
     updateLimitation.dispose();
+    submitCheckin.dispose();
     super.dispose();
   }
 }

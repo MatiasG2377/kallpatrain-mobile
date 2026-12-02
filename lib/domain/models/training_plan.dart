@@ -180,6 +180,9 @@ class TrainingSession {
     this.athletePainLevel,
     this.athleteNextIntensity,
     this.athleteNotes,
+    this.readinessDecision,
+    this.readinessReason,
+    this.readinessBlocked = false,
   });
 
   final String id;
@@ -198,6 +201,9 @@ class TrainingSession {
   final int? athletePainLevel;
   final String? athleteNextIntensity;
   final String? athleteNotes;
+  final String? readinessDecision;
+  final String? readinessReason;
+  final bool readinessBlocked;
   final List<TrainingSessionItem> items;
 
   factory TrainingSession.fromJson(Map<String, dynamic> json) {
@@ -220,6 +226,9 @@ class TrainingSession {
       athletePainLevel: (json['athlete_pain_level'] as num?)?.toInt(),
       athleteNextIntensity: json['athlete_next_intensity'] as String?,
       athleteNotes: json['athlete_notes'] as String?,
+      readinessDecision: json['readiness_decision'] as String?,
+      readinessReason: json['readiness_reason'] as String?,
+      readinessBlocked: json['readiness_blocked'] as bool? ?? false,
       items: (json['items'] as List<dynamic>? ?? const [])
           .map((e) => TrainingSessionItem.fromJson(e as Map<String, dynamic>))
           .toList(),

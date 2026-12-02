@@ -1,6 +1,7 @@
 import 'package:kallpa_train/data/repositories/athlete_repository.dart';
 import 'package:kallpa_train/data/services/api_client.dart';
 import 'package:kallpa_train/domain/models/onboarding_summary.dart';
+import 'package:kallpa_train/domain/models/readiness.dart';
 import 'package:kallpa_train/domain/models/training_plan.dart';
 import 'package:kallpa_train/utils/result.dart';
 
@@ -32,6 +33,8 @@ class FakeAthleteRepository implements AthleteRepository {
   final List<AthleteMetric> _metrics;
   final List<RaceEvent> _raceEvents;
   TrainingPlan? _currentPlan;
+  AthleteCheckin? _lastCheckin;
+  ReadinessDecisionInfo? _lastDecision;
   final Map<String, double> _zoneScores = {
     'chest': 0.0,
     'shoulders': 0.0,
@@ -534,6 +537,95 @@ class FakeAthleteRepository implements AthleteRepository {
       _zoneSessions['core'] = (_zoneSessions['core'] ?? 0) + 1;
     }
     return Result.ok(updatedSession!);
+  }
+
+  @override
+  Future<Result<ReadinessToday>> getTodayReadiness() async {
+    return Result.ok(
+      ReadinessToday(
+        checkin: _lastCheckin,
+        decision: _lastDecision,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<CheckinResult>> createCheckin({
+    required int painNow,
+    int? pain24h,
+    int? injuryTagId,
+    double? sleepHours,
+    int? fatigue,
+    String? note,
+    String? sessionId,
+  }) async {
+    final now = DateTime.now();
+    final checkin = AthleteCheckin(
+      id: 'checkin-${now.microsecondsSinceEpoch}',
+      painNow: painNow,
+      pain24h: pain24h,
+      sleepHours: sleepHours,
+      fatigue: fatigue,
+      note: note,
+      injuryTagId: injuryTagId,
+      sessionId: sessionId,
+      recordedAt: now,
+    );
+    final maxPain = [painNow, pain24h ?? 0].reduce((a, b) => a > b ? a : b);
+    final String decision;
+    final String reason;
+    if (maxPain >= 6) {
+      decision = 'seek_medical';
+      reason = 'Dolor alto reportado: consulta médica antes de entrenar.';
+    } else if (maxPain >= 4) {
+      decision = 'hold_all';
+      reason = 'Dolor moderado: descanso y reevaluación en 24 h.';
+    } else if (maxPain >= 3) {
+      decision = 'hold_running';
+      reason = 'Dolor al moverse: hoy sin carrera, trabajo protector.';
+    } else if ((fatigue ?? 0) >= 7 || (sleepHours ?? 8) < 5) {
+      decision = 'go_reduced';
+      reason = 'Descanso bajo: bajamos volumen e intensidad.';
+    } else {
+      decision = 'go';
+      reason = 'Sin señales de riesgo hoy.';
+    }
+    _lastCheckin = checkin;
+    _lastDecision = ReadinessDecisionInfo(
+      decision: decision,
+      reason: reason,
+      createdAt: now,
+    );
+    return Result.ok(
+      CheckinResult(
+        checkin: checkin,
+        decision: _lastDecision,
+        affectedSessionIds: sessionId != null ? [sessionId] : const [],
+        blockedSessionIds:
+            decision == 'go' || decision == 'go_reduced' ? const [] : const ['sess-all'],
+      ),
+    );
+  }
+
+  @override
+  Future<Result<SessionReadinessResult>> evaluateSessionReadiness(
+    String sessionId, {
+    int? painNow,
+    int? pain24h,
+    int? injuryTagId,
+    double? sleepHours,
+    int? fatigue,
+    String? note,
+  }) async {
+    final decision = _lastDecision;
+    return Result.ok(
+      SessionReadinessResult(
+        sessionId: sessionId,
+        decision: decision?.decision ?? 'go',
+        reason: decision?.reason ?? 'Sin señales de riesgo hoy.',
+        blocked: decision != null && decision.blocksRunning,
+      ),
+    );
   }
 
   @override

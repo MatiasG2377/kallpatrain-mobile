@@ -1,4 +1,5 @@
 import '../../domain/models/onboarding_summary.dart';
+import '../../domain/models/readiness.dart';
 import '../../domain/models/training_plan.dart';
 import 'api_client.dart';
 
@@ -191,6 +192,59 @@ class AthleteApiService {
   Future<BodyProgressSummary> fetchBodyProgress() async {
     final res = await _apiClient.get<Map<String, dynamic>>('/users/me/body-progress');
     return BodyProgressSummary.fromJson(res.data!);
+  }
+
+  Future<ReadinessToday> fetchTodayReadiness() async {
+    final res = await _apiClient.get<Map<String, dynamic>>('/users/me/readiness/today');
+    return ReadinessToday.fromJson(res.data!);
+  }
+
+  Future<CheckinResult> createCheckin({
+    required int painNow,
+    int? pain24h,
+    int? injuryTagId,
+    double? sleepHours,
+    int? fatigue,
+    String? note,
+    String? sessionId,
+  }) async {
+    final trimmed = note?.trim();
+    final res = await _apiClient.post<Map<String, dynamic>>(
+      '/users/me/checkins',
+      data: {
+        'pain_now': painNow,
+        'pain_24h': ?pain24h,
+        'injury_tag_id': ?injuryTagId,
+        'sleep_hours': ?sleepHours,
+        'fatigue': ?fatigue,
+        'session_id': ?sessionId,
+        if (trimmed != null && trimmed.isNotEmpty) 'note': trimmed,
+      },
+    );
+    return CheckinResult.fromJson(res.data!);
+  }
+
+  Future<SessionReadinessResult> evaluateSessionReadiness(
+    String sessionId, {
+    int? painNow,
+    int? pain24h,
+    int? injuryTagId,
+    double? sleepHours,
+    int? fatigue,
+    String? note,
+  }) async {
+    final res = await _apiClient.post<Map<String, dynamic>>(
+      '/users/me/plan/sessions/$sessionId/readiness',
+      data: {
+        'pain_now': ?painNow,
+        'pain_24h': ?pain24h,
+        'injury_tag_id': ?injuryTagId,
+        'sleep_hours': ?sleepHours,
+        'fatigue': ?fatigue,
+        'note': ?note,
+      },
+    );
+    return SessionReadinessResult.fromJson(res.data!);
   }
 
   static String _formatDate(DateTime date) {

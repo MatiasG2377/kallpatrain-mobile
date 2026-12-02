@@ -1,4 +1,5 @@
 import '../../domain/models/onboarding_summary.dart';
+import '../../domain/models/readiness.dart';
 import '../../domain/models/training_plan.dart';
 import '../../utils/result.dart';
 import '../services/athlete_api_service.dart';
@@ -257,6 +258,69 @@ class AthleteRepositoryRemote implements AthleteRepository {
   Future<Result<BodyProgressSummary>> getBodyProgress() async {
     try {
       return Result.ok(await apiService.fetchBodyProgress());
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
+  Future<Result<ReadinessToday>> getTodayReadiness() async {
+    try {
+      return Result.ok(await apiService.fetchTodayReadiness());
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
+  Future<Result<CheckinResult>> createCheckin({
+    required int painNow,
+    int? pain24h,
+    int? injuryTagId,
+    double? sleepHours,
+    int? fatigue,
+    String? note,
+    String? sessionId,
+  }) async {
+    try {
+      return Result.ok(
+        await apiService.createCheckin(
+          painNow: painNow,
+          pain24h: pain24h,
+          injuryTagId: injuryTagId,
+          sleepHours: sleepHours,
+          fatigue: fatigue,
+          note: note,
+          sessionId: sessionId,
+        ),
+      );
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
+  Future<Result<SessionReadinessResult>> evaluateSessionReadiness(
+    String sessionId, {
+    int? painNow,
+    int? pain24h,
+    int? injuryTagId,
+    double? sleepHours,
+    int? fatigue,
+    String? note,
+  }) async {
+    try {
+      return Result.ok(
+        await apiService.evaluateSessionReadiness(
+          sessionId,
+          painNow: painNow,
+          pain24h: pain24h,
+          injuryTagId: injuryTagId,
+          sleepHours: sleepHours,
+          fatigue: fatigue,
+          note: note,
+        ),
+      );
     } on Exception catch (e) {
       return Result.error(e);
     }

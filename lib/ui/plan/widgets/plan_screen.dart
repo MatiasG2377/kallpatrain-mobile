@@ -10,6 +10,7 @@ import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_tokens.dart';
 import '../../core/widgets/inline_error_banner.dart';
 import '../view_models/plan_view_model.dart';
+import 'workout_session_screen.dart';
 
 const _weekdays = <({String code, String short})>[
   (code: 'mon', short: 'L'),
@@ -66,6 +67,39 @@ class _PlanScreenState extends State<PlanScreen> {
       _viewModel.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _startGuidedSession(
+    TrainingSession session, {
+    int initialIndex = 0,
+  }) async {
+    final completed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => WorkoutSessionScreen(
+          session: session,
+          initialExerciseIndex: initialIndex,
+          onSubmitFeedback: (input) => _viewModel.submitFeedback.execute(input),
+        ),
+      ),
+    );
+    if (completed == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Sesión guardada · Mapa Muscular actualizado'),
+          action: SnackBarAction(
+            label: 'Ver %',
+            onPressed: () {
+              if (!mounted) return;
+              if (widget.onOpenMap != null) {
+                widget.onOpenMap!();
+              } else {
+                context.push(Routes.bodyProgress);
+              }
+            },
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _openFeedbackSheet(TrainingSession session) async {
@@ -194,7 +228,7 @@ class _PlanScreenState extends State<PlanScreen> {
                                 margin: const EdgeInsets.only(bottom: AppSpacing.md),
                                 padding: const EdgeInsets.all(14),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF2B2112),
+                                  color: AppColors.warningSurface,
                                   borderRadius: BorderRadius.circular(AppRadius.card),
                                   border: Border.all(color: AppColors.warning),
                                 ),
@@ -254,6 +288,11 @@ class _PlanScreenState extends State<PlanScreen> {
                               _SessionDetailCard(
                                 session: _viewModel.selectedSession!,
                                 isSubmitting: _viewModel.submitFeedback.running,
+                                onStartSession: ({int initialIndex = 0}) =>
+                                    _startGuidedSession(
+                                  _viewModel.selectedSession!,
+                                  initialIndex: initialIndex,
+                                ),
                                 onFeedbackTap: () =>
                                     _openFeedbackSheet(_viewModel.selectedSession!),
                               )
@@ -541,11 +580,13 @@ class _SessionDetailCard extends StatelessWidget {
   const _SessionDetailCard({
     required this.session,
     required this.isSubmitting,
+    required this.onStartSession,
     required this.onFeedbackTap,
   });
 
   final TrainingSession session;
   final bool isSubmitting;
+  final void Function({int initialIndex}) onStartSession;
   final VoidCallback onFeedbackTap;
 
   static String _nextIntensityText(String? choice) {
@@ -602,6 +643,24 @@ class _SessionDetailCard extends StatelessWidget {
           Text(session.objective, style: textTheme.bodyMedium),
           const SizedBox(height: AppSpacing.md),
 
+          if (session.items.isNotEmpty) ...[
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: isSubmitting ? null : () => onStartSession(),
+                icon: Icon(
+                  isCompleted ? Icons.replay_rounded : Icons.play_arrow_rounded,
+                ),
+                label: Text(
+                  isCompleted
+                      ? 'Repetir sesión guiada (${session.items.length} ejercicios)'
+                      : 'Iniciar sesión guiada (${session.items.length} ejercicios)',
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+
           if (session.status != 'planned') ...[
             Container(
               width: double.infinity,
@@ -621,17 +680,23 @@ class _SessionDetailCard extends StatelessWidget {
             ),
           ],
 
-          ...session.items.map(
-            (item) => Padding(
+          ...session.items.asMap().entries.map(
+            (entry) => Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: _ExerciseItemTile(item: item),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: isSubmitting
+                    ? null
+                    : () => onStartSession(initialIndex: entry.key),
+                child: _ExerciseItemTile(item: entry.value),
+              ),
             ),
           ),
 
           const SizedBox(height: AppSpacing.sm),
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton.icon(
+            child: OutlinedButton.icon(
               onPressed: isSubmitting ? null : onFeedbackTap,
               icon: Icon(isCompleted ? Icons.edit_note : Icons.check_circle_outline),
               label: Text(
@@ -668,7 +733,10 @@ class _ExerciseItemTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -679,21 +747,18 @@ class _ExerciseItemTile extends StatelessWidget {
                 child: Text(
                   item.blockType.toUpperCase(),
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primaryText,
                   ),
                 ),
               ),
-              if (exercise?.variantLabel != null) ...[
-                const SizedBox(width: 6),
+              if (exercise?.variantLabel != null)
                 Text(
                   'Nv ${exercise!.progressionLevel} · ${exercise.variantLabel}',
                   style: textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
                 ),
-              ],
-              if (exercise?.rehabilitation == true) ...[
-                const SizedBox(width: 6),
+              if (exercise?.rehabilitation == true)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
@@ -705,13 +770,12 @@ class _ExerciseItemTile extends StatelessWidget {
                         ? 'Rehab F${exercise.rehabilitationPhase}'
                         : 'Rehab · Bajo impacto',
                     style: const TextStyle(
-                      fontSize: 10,
+                      fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: AppColors.success,
                     ),
                   ),
                 ),
-              ],
             ],
           ),
           const SizedBox(height: 6),
@@ -749,13 +813,20 @@ class _ExerciseItemTile extends StatelessWidget {
           if (fullMediaUrl != null) ...[
             const SizedBox(height: 10),
             ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.network(
-                fullMediaUrl,
-                height: 150,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                height: 175,
                 width: double.infinity,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                color: AppColors.mediaStage,
+                child: Transform.scale(
+                  scale: 1.36,
+                  alignment: const Alignment(0, -0.02),
+                  child: Image.network(
+                    fullMediaUrl,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
               ),
             ),
           ],
