@@ -284,11 +284,56 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
     return shouldLeave ?? false;
   }
 
+  List<Map<String, dynamic>> _buildSetLogs() {
+    final logs = <Map<String, dynamic>>[];
+    for (var i = 0; i < _items.length; i++) {
+      final item = _items[i];
+      final doneList = _completedSets[i] ?? const <bool>[];
+      final actuals = _setActuals[i] ?? const <String?>[];
+      for (var sIdx = 0; sIdx < doneList.length; sIdx++) {
+        final rawActual = sIdx < actuals.length ? actuals[sIdx] : null;
+        if (!doneList[sIdx] && (rawActual == null || rawActual.trim().isEmpty)) {
+          continue;
+        }
+        double? weightKg;
+        int? repsCompleted;
+        String? note;
+        if (rawActual != null && rawActual.trim().isNotEmpty) {
+          final text = rawActual.trim();
+          final pairMatch = RegExp(
+            r'(\d+(?:[.,]\d+)?)\s*(?:kg)?\s*[x×]\s*(\d+)',
+            caseSensitive: false,
+          ).firstMatch(text);
+          if (pairMatch != null) {
+            weightKg = double.tryParse(pairMatch.group(1)!.replaceAll(',', '.'));
+            repsCompleted = int.tryParse(pairMatch.group(2)!);
+          } else {
+            final singleInt = int.tryParse(text);
+            if (singleInt != null) {
+              repsCompleted = singleInt;
+            } else {
+              note = text;
+            }
+          }
+        }
+        logs.add({
+          'session_item_id': item.id,
+          'set_number': sIdx + 1,
+          'reps_completed': ?repsCompleted,
+          'weight_kg': ?weightKg,
+          'notes': ?note,
+        });
+      }
+    }
+    return logs;
+  }
+
   Future<void> _submitSession() async {
     setState(() {
       _submitting = true;
       _submitError = null;
     });
+    final setLogs = _buildSetLogs();
     final SessionFeedbackInput input = (
       sessionId: widget.session.id,
       status: 'completed',
@@ -298,6 +343,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
       notes: _notesController.text.trim().isEmpty
           ? null
           : _notesController.text.trim(),
+      setLogs: setLogs.isEmpty ? null : setLogs,
     );
     try {
       if (widget.onSubmitFeedback != null) {
@@ -310,6 +356,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
               painLevel: input.painLevel,
               nextIntensity: input.nextIntensity,
               notes: input.notes,
+              setLogs: input.setLogs,
             );
       }
       if (!mounted) return;

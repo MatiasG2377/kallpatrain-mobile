@@ -61,6 +61,8 @@ abstract interface class AthleteRepository {
 
   Future<Result<TrainingPlan>> generatePlan({bool forceRegenerate = true});
 
+  Future<Result<TrainingPlan>> advanceNextWeek();
+
   Future<Result<TrainingPlan>> getCurrentPlan();
 
   Future<Result<TrainingSession>> submitSessionFeedback(
@@ -70,6 +72,7 @@ abstract interface class AthleteRepository {
     int? painLevel,
     String? nextIntensity,
     String? notes,
+    List<Map<String, dynamic>>? setLogs,
   });
 
   Future<Result<BodyProgressSummary>> getBodyProgress();

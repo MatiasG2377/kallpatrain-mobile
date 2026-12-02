@@ -155,7 +155,9 @@ class _PlanScreenState extends State<PlanScreen> {
       ]),
       builder: (context, _) {
         final plan = _viewModel.plan;
-        final isBusy = _viewModel.loadPlan.running || _viewModel.generatePlan.running;
+        final isBusy = _viewModel.loadPlan.running ||
+            _viewModel.generatePlan.running ||
+            _viewModel.advanceNextWeek.running;
 
         return Scaffold(
           backgroundColor: AppColors.canvas,
@@ -275,7 +277,39 @@ class _PlanScreenState extends State<PlanScreen> {
                               const SizedBox(height: AppSpacing.lg),
                             ],
 
-                            Text('Semana 1 · Tu agenda L–D', style: textTheme.titleMedium),
+                            Builder(
+                              builder: (context) {
+                                final currentWeek = plan.sessions
+                                    .map((s) => s.weekNumber)
+                                    .fold<int>(1, (a, b) => a > b ? a : b);
+                                final hasCompleted = plan.sessions.any(
+                                  (s) => s.status == 'completed',
+                                );
+                                return Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        'Semana $currentWeek · Tu agenda L–D',
+                                        style: textTheme.titleMedium,
+                                      ),
+                                    ),
+                                    if (hasCompleted)
+                                      TextButton.icon(
+                                        onPressed: isBusy
+                                            ? null
+                                            : _viewModel.advanceNextWeek.execute,
+                                        icon: const Icon(
+                                          Icons.trending_up_rounded,
+                                          size: 18,
+                                        ),
+                                        label: Text('Semana ${currentWeek + 1}'),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
                             const SizedBox(height: AppSpacing.sm),
                             _WeekdayStrip(
                               plan: plan,
@@ -1036,6 +1070,7 @@ class _SessionFeedbackSheetState extends State<_SessionFeedbackSheet> {
                     notes: _notesController.text.trim().isEmpty
                         ? null
                         : _notesController.text.trim(),
+                    setLogs: null,
                   ));
                 },
                 child: const Text('Guardar check-in'),

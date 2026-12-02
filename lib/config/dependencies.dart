@@ -38,10 +38,14 @@ List<SingleChildWidget> buildRemoteProviders({bool restoreOnStart = true}) {
     ),
     ChangeNotifierProvider<AuthRepository>(
       create: (context) {
+        final apiClient = context.read<ApiClient>();
         final repo = AuthRepositoryRemote(
           authApiService: context.read<AuthApiService>(),
           tokenStorage: context.read<TokenStorage>(),
         );
+        apiClient.onUnauthorized = () {
+          repo.logout();
+        };
         if (restoreOnStart) {
           repo.restoreSession();
         }

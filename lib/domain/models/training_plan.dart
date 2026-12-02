@@ -116,6 +116,39 @@ class PlanExerciseRef {
   }
 }
 
+/// Registro de serie completada (peso/reps reales).
+class WorkoutSetLog {
+  const WorkoutSetLog({
+    required this.id,
+    required this.sessionItemId,
+    required this.setNumber,
+    this.repsCompleted,
+    this.weightKg,
+    this.durationSeconds,
+    this.notes,
+  });
+
+  final String id;
+  final String sessionItemId;
+  final int setNumber;
+  final int? repsCompleted;
+  final double? weightKg;
+  final int? durationSeconds;
+  final String? notes;
+
+  factory WorkoutSetLog.fromJson(Map<String, dynamic> json) {
+    return WorkoutSetLog(
+      id: json['id'] as String,
+      sessionItemId: json['session_item_id'] as String,
+      setNumber: (json['set_number'] as num?)?.toInt() ?? 1,
+      repsCompleted: (json['reps_completed'] as num?)?.toInt(),
+      weightKg: (json['weight_kg'] as num?)?.toDouble(),
+      durationSeconds: (json['duration_seconds'] as num?)?.toInt(),
+      notes: json['notes'] as String?,
+    );
+  }
+}
+
 /// Ítem prescrito dentro de una sesión de entrenamiento.
 class TrainingSessionItem {
   const TrainingSessionItem({
@@ -129,6 +162,7 @@ class TrainingSessionItem {
     this.coachNote,
     this.safetyGuardrail,
     this.exercise,
+    this.setLogs = const [],
   });
 
   final String id;
@@ -141,6 +175,7 @@ class TrainingSessionItem {
   final String? coachNote;
   final String? safetyGuardrail;
   final PlanExerciseRef? exercise;
+  final List<WorkoutSetLog> setLogs;
 
   factory TrainingSessionItem.fromJson(Map<String, dynamic> json) {
     return TrainingSessionItem(
@@ -156,6 +191,10 @@ class TrainingSessionItem {
       exercise: json['exercise'] != null
           ? PlanExerciseRef.fromJson(json['exercise'] as Map<String, dynamic>)
           : null,
+      setLogs: (json['set_logs'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(WorkoutSetLog.fromJson)
+          .toList(),
     );
   }
 }

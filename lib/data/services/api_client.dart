@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../config/api_config.dart';
 import 'token_storage.dart';
@@ -42,6 +43,7 @@ class ApiClient {
   }
 
   final Dio _dio;
+  VoidCallback? onUnauthorized;
 
   Future<Response<T>> get<T>(String path) async {
     try {
@@ -98,6 +100,10 @@ class ApiClient {
 
     switch (status) {
       case 401:
+        final path = error.requestOptions.path;
+        if (!path.startsWith('/auth/')) {
+          onUnauthorized?.call();
+        }
         return ApiException(
           detailText ?? 'Correo o contraseña incorrectos.',
           statusCode: 401,

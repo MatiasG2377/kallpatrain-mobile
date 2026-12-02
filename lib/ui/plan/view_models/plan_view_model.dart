@@ -13,6 +13,7 @@ typedef SessionFeedbackInput = ({
   int? painLevel,
   String? nextIntensity,
   String? notes,
+  List<Map<String, dynamic>>? setLogs,
 });
 
 /// ViewModel de la pantalla "Mi Plan" con generación bajo demanda y check-in diario.
@@ -20,6 +21,7 @@ class PlanViewModel extends ChangeNotifier {
   PlanViewModel({required this.athleteRepository}) {
     loadPlan = Command0(_loadPlan)..execute();
     generatePlan = Command0(_generatePlan);
+    advanceNextWeek = Command0(_advanceNextWeek);
     submitFeedback = Command1(_submitFeedback);
   }
 
@@ -27,6 +29,7 @@ class PlanViewModel extends ChangeNotifier {
 
   late final Command0<void> loadPlan;
   late final Command0<void> generatePlan;
+  late final Command0<void> advanceNextWeek;
   late final Command1<void, SessionFeedbackInput> submitFeedback;
 
   TrainingPlan? _plan;
@@ -102,6 +105,24 @@ class PlanViewModel extends ChangeNotifier {
     }
   }
 
+  Future<Result<void>> _advanceNextWeek() async {
+    _errorMessage = null;
+    final res = await athleteRepository.advanceNextWeek();
+    switch (res) {
+      case Ok(:final value):
+        _plan = value;
+        _syncSelectedDayWithPlan(value);
+        notifyListeners();
+        return const Result.ok(null);
+      case Error(:final error):
+        _errorMessage = error is ApiException
+            ? error.message
+            : 'No pudimos avanzar a la siguiente semana.';
+        notifyListeners();
+        return Result.error(error);
+    }
+  }
+
   Future<Result<void>> _submitFeedback(SessionFeedbackInput input) async {
     _errorMessage = null;
     final res = await athleteRepository.submitSessionFeedback(
@@ -111,6 +132,7 @@ class PlanViewModel extends ChangeNotifier {
       painLevel: input.painLevel,
       nextIntensity: input.nextIntensity,
       notes: input.notes,
+      setLogs: input.setLogs,
     );
     switch (res) {
       case Ok(:final value):
@@ -152,6 +174,7 @@ class PlanViewModel extends ChangeNotifier {
   void dispose() {
     loadPlan.dispose();
     generatePlan.dispose();
+    advanceNextWeek.dispose();
     submitFeedback.dispose();
     super.dispose();
   }

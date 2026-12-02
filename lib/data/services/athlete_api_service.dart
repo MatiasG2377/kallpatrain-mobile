@@ -162,6 +162,13 @@ class AthleteApiService {
     return TrainingPlan.fromJson(res.data!);
   }
 
+  Future<TrainingPlan> advanceNextWeek() async {
+    final res = await _apiClient.post<Map<String, dynamic>>(
+      '/users/me/plan/next-week',
+    );
+    return TrainingPlan.fromJson(res.data!);
+  }
+
   Future<TrainingPlan> fetchCurrentPlan() async {
     final res = await _apiClient.get<Map<String, dynamic>>('/users/me/plan/current');
     return TrainingPlan.fromJson(res.data!);
@@ -174,6 +181,7 @@ class AthleteApiService {
     int? painLevel,
     String? nextIntensity,
     String? notes,
+    List<Map<String, dynamic>>? setLogs,
   }) async {
     final trimmedNotes = notes?.trim();
     final res = await _apiClient.post<Map<String, dynamic>>(
@@ -184,6 +192,7 @@ class AthleteApiService {
         'athlete_pain_level': ?painLevel,
         'athlete_next_intensity': ?nextIntensity,
         if (trimmedNotes != null && trimmedNotes.isNotEmpty) 'athlete_notes': trimmedNotes,
+        if (setLogs != null && setLogs.isNotEmpty) 'set_logs': setLogs,
       },
     );
     return TrainingSession.fromJson(res.data!);

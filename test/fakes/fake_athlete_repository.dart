@@ -473,6 +473,50 @@ class FakeAthleteRepository implements AthleteRepository {
   }
 
   @override
+  Future<Result<TrainingPlan>> advanceNextWeek() async {
+    final current = _currentPlan;
+    if (current == null) {
+      return Result.error(ApiException('Sin plan activo.', statusCode: 404));
+    }
+    final nextWeek = (current.sessions.map((s) => s.weekNumber).fold<int>(1, (a, b) => a > b ? a : b)) + 1;
+    _currentPlan = TrainingPlan(
+      id: current.id,
+      userId: current.userId,
+      version: current.version + 1,
+      status: current.status,
+      title: 'Semana $nextWeek · ${current.title}',
+      coachSummary: current.coachSummary,
+      safetyBanner: current.safetyBanner,
+      macroPhases: current.macroPhases,
+      weeklyFocus: current.weeklyFocus,
+      sourceAgentKey: 'strength_progression',
+      sourceAgentVersion: 1,
+      generationMode: 'fallback',
+      isCurrent: true,
+      createdAt: DateTime.now(),
+      sessions: current.sessions
+          .map(
+            (s) => TrainingSession(
+              id: '${s.id}-w$nextWeek',
+              planId: s.planId,
+              weekNumber: nextWeek,
+              weekday: s.weekday,
+              dayOrder: s.dayOrder,
+              sessionType: s.sessionType,
+              title: s.title,
+              objective: s.objective,
+              estimatedMinutes: s.estimatedMinutes,
+              targetRpe: s.targetRpe,
+              status: 'planned',
+              items: s.items,
+            ),
+          )
+          .toList(),
+    );
+    return Result.ok(_currentPlan!);
+  }
+
+  @override
   Future<Result<TrainingSession>> submitSessionFeedback(
     String sessionId, {
     required String status,
@@ -480,6 +524,7 @@ class FakeAthleteRepository implements AthleteRepository {
     int? painLevel,
     String? nextIntensity,
     String? notes,
+    List<Map<String, dynamic>>? setLogs,
   }) async {
     final plan = _currentPlan;
     if (plan == null) {

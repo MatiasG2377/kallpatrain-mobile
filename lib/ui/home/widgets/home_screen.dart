@@ -442,6 +442,7 @@ class _HomeTodayTab extends StatelessWidget {
                                       painLevel: input.painLevel,
                                       nextIntensity: input.nextIntensity,
                                       notes: input.notes,
+                                      setLogs: input.setLogs,
                                     ),
                                   ),
                                 ),

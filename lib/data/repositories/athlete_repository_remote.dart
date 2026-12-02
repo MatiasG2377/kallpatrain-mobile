@@ -230,6 +230,15 @@ class AthleteRepositoryRemote implements AthleteRepository {
   }
 
   @override
+  Future<Result<TrainingPlan>> advanceNextWeek() async {
+    try {
+      return Result.ok(await apiService.advanceNextWeek());
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
   Future<Result<TrainingSession>> submitSessionFeedback(
     String sessionId, {
     required String status,
@@ -237,6 +246,7 @@ class AthleteRepositoryRemote implements AthleteRepository {
     int? painLevel,
     String? nextIntensity,
     String? notes,
+    List<Map<String, dynamic>>? setLogs,
   }) async {
     try {
       return Result.ok(
@@ -247,6 +257,7 @@ class AthleteRepositoryRemote implements AthleteRepository {
           painLevel: painLevel,
           nextIntensity: nextIntensity,
           notes: notes,
+          setLogs: setLogs,
         ),
       );
     } on Exception catch (e) {
