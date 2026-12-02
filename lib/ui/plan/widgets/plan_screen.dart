@@ -10,6 +10,7 @@ import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_tokens.dart';
 import '../../core/widgets/inline_error_banner.dart';
 import '../view_models/plan_view_model.dart';
+import 'exercise_library_screen.dart';
 import 'workout_session_screen.dart';
 
 const _weekdays = <({String code, String short})>[
@@ -151,6 +152,7 @@ class _PlanScreenState extends State<PlanScreen> {
         _viewModel,
         _viewModel.loadPlan,
         _viewModel.generatePlan,
+        _viewModel.advanceNextWeek,
         _viewModel.submitFeedback,
       ]),
       builder: (context, _) {
@@ -173,6 +175,15 @@ class _PlanScreenState extends State<PlanScreen> {
                   onPressed: () => context.push(Routes.bodyProgress),
                   icon: const Icon(Icons.accessibility_new, color: AppColors.primaryText),
                 ),
+              IconButton(
+                tooltip: 'Biblioteca de ejercicios',
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const ExerciseLibraryScreen(),
+                  ),
+                ),
+                icon: const Icon(Icons.menu_book_rounded, color: AppColors.textPrimary),
+              ),
               IconButton(
                 tooltip: 'Personalizar semana',
                 onPressed: isBusy ? null : _openCustomization,

@@ -75,6 +75,11 @@ abstract interface class AthleteRepository {
     List<Map<String, dynamic>>? setLogs,
   });
 
+  Future<Result<List<PlanExerciseRef>>> listExercises({
+    String? muscleGroup,
+    String? libraryCategory,
+  });
+
   Future<Result<BodyProgressSummary>> getBodyProgress();
 
   Future<Result<ReadinessToday>> getTodayReadiness();

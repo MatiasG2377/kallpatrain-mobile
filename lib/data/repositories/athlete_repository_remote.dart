@@ -266,6 +266,23 @@ class AthleteRepositoryRemote implements AthleteRepository {
   }
 
   @override
+  Future<Result<List<PlanExerciseRef>>> listExercises({
+    String? muscleGroup,
+    String? libraryCategory,
+  }) async {
+    try {
+      return Result.ok(
+        await apiService.fetchExercisesCatalog(
+          muscleGroup: muscleGroup,
+          libraryCategory: libraryCategory,
+        ),
+      );
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
   Future<Result<BodyProgressSummary>> getBodyProgress() async {
     try {
       return Result.ok(await apiService.fetchBodyProgress());

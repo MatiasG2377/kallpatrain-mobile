@@ -198,6 +198,25 @@ class AthleteApiService {
     return TrainingSession.fromJson(res.data!);
   }
 
+  Future<List<PlanExerciseRef>> fetchExercisesCatalog({
+    String? muscleGroup,
+    String? libraryCategory,
+  }) async {
+    final query = <String, dynamic>{
+      if (muscleGroup != null && muscleGroup.isNotEmpty) 'muscle_group': muscleGroup,
+      if (libraryCategory != null && libraryCategory.isNotEmpty)
+        'library_category': libraryCategory,
+    };
+    final res = await _apiClient.get<List<dynamic>>(
+      '/catalogs/exercises',
+      queryParameters: query.isEmpty ? null : query,
+    );
+    return (res.data ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(PlanExerciseRef.fromJson)
+        .toList();
+  }
+
   Future<BodyProgressSummary> fetchBodyProgress() async {
     final res = await _apiClient.get<Map<String, dynamic>>('/users/me/body-progress');
     return BodyProgressSummary.fromJson(res.data!);

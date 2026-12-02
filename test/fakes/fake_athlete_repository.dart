@@ -585,6 +585,42 @@ class FakeAthleteRepository implements AthleteRepository {
   }
 
   @override
+  Future<Result<List<PlanExerciseRef>>> listExercises({
+    String? muscleGroup,
+    String? libraryCategory,
+  }) async {
+    const sample = <PlanExerciseRef>[
+      PlanExerciseRef(
+        id: 'ex-lib-1',
+        slug: 'jump-rope-basic-bounce',
+        name: 'Salto de cuerda básico',
+        progressionLevel: 1,
+        trackingType: 'time_seconds',
+        isUnilateral: false,
+        muscleGroup: 'cardio',
+        primaryMuscles: ['pantorrillas', 'sóleo'],
+        libraryCategories: ['cardio', 'conditioning'],
+        impactLevel: 'moderate',
+        cues: 'Despega 2-3 cm en puntas con muñecas rápidas.',
+      ),
+      PlanExerciseRef(
+        id: 'ex-lib-2',
+        slug: 'frog-rockers-mobility',
+        name: 'Frog Rockers (Movilidad de cadera)',
+        progressionLevel: 1,
+        trackingType: 'reps',
+        isUnilateral: false,
+        muscleGroup: 'gluteos',
+        primaryMuscles: ['aductores', 'cápsula de cadera'],
+        libraryCategories: ['mobility'],
+        impactLevel: 'low',
+        cues: 'Rodillas abiertas en 90°; balancea cadera atrás sin arquear lumbar.',
+      ),
+    ];
+    return const Result.ok(sample);
+  }
+
+  @override
   Future<Result<ReadinessToday>> getTodayReadiness() async {
     return Result.ok(
       ReadinessToday(

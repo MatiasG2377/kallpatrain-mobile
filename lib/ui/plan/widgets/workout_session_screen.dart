@@ -942,6 +942,30 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
                                           : AppColors.textSecondary,
                                     ),
                                   ),
+                                  if (_setActuals[_currentIndex]?[setIdx] == null)
+                                    ...item.setLogs
+                                        .where((l) => l.setNumber == setIdx + 1)
+                                        .take(1)
+                                        .map((prev) {
+                                      final parts = <String>[
+                                        if (prev.weightKg != null)
+                                          '${prev.weightKg!.toStringAsFixed(prev.weightKg! % 1 == 0 ? 0 : 1)} kg',
+                                        if (prev.repsCompleted != null)
+                                          '${prev.repsCompleted} reps',
+                                      ];
+                                      if (parts.isEmpty) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      return Text(
+                                        'Última marca: ${parts.join(' × ')}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.bodySmall?.copyWith(
+                                          fontSize: 11,
+                                          color: AppColors.textMuted,
+                                        ),
+                                      );
+                                    }),
                                 ],
                               ),
                             ),

@@ -45,9 +45,12 @@ class ApiClient {
   final Dio _dio;
   VoidCallback? onUnauthorized;
 
-  Future<Response<T>> get<T>(String path) async {
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
     try {
-      return await _dio.get<T>(path);
+      return await _dio.get<T>(path, queryParameters: queryParameters);
     } on DioException catch (e) {
       throw _mapError(e);
     }
