@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../config/api_config.dart';
 import '../../../data/repositories/athlete_repository.dart';
 import '../../../domain/models/training_plan.dart';
+import '../../../utils/result.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_tokens.dart';
 import '../view_models/plan_view_model.dart';
@@ -50,11 +51,12 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
   late String _nextIntensity;
   final TextEditingController _notesController = TextEditingController();
 
-  List<TrainingSessionItem> get _items => widget.session.items;
+  late final List<TrainingSessionItem> _items;
 
   @override
   void initState() {
     super.initState();
+    _items = List<TrainingSessionItem>.of(widget.session.items);
     final maxIdx = _items.isEmpty ? 0 : _items.length - 1;
     _currentIndex = widget.initialExerciseIndex.clamp(0, maxIdx);
     _completedSets = {
@@ -366,6 +368,89 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
       setState(() {
         _submitting = false;
         _submitError = e.toString();
+      });
+    }
+  }
+
+  Future<void> _openSwapExerciseSheet(TrainingSessionItem item) async {
+    final repo = context.read<AthleteRepository>();
+    final res = await showModalBottomSheet<TrainingSessionItem>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => FutureBuilder<Result<List<PlanExerciseRef>>>(
+        future: repo.listItemAlternatives(item.id),
+        builder: (ctx, snap) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Cambiar por alternativa segura',
+                  style: Theme.of(ctx).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 10),
+                if (snap.connectionState == ConnectionState.waiting)
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(
+                      child: CircularProgressIndicator(color: AppColors.primary),
+                    ),
+                  )
+                else if (snap.data case Ok(:final value))
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 340),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: value.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (ctx, idx) {
+                        final alt = value[idx];
+                        return ListTile(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: const BorderSide(color: AppColors.border),
+                          ),
+                          tileColor: AppColors.cardLow,
+                          title: Text(alt.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(
+                            alt.primaryMuscles.isNotEmpty
+                                ? alt.primaryMuscles.join(', ')
+                                : 'Nv ${alt.progressionLevel}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: const Icon(Icons.swap_horiz_rounded, color: AppColors.primaryText),
+                          onTap: () async {
+                            final sub = await repo.substituteSessionItem(item.id, alt.id);
+                            if (ctx.mounted && sub is Ok<TrainingSessionItem>) {
+                              Navigator.of(ctx).pop(sub.value);
+                            }
+                          },
+                        );
+                      },
+                    ),
+                  )
+                else
+                  const Text('No pudimos cargar alternativas en este momento.'),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
+    if (res != null && mounted) {
+      HapticFeedback.mediumImpact();
+      setState(() {
+        _items[_currentIndex] = res;
+        _completedSets[_currentIndex] = List<bool>.filled(res.sets.clamp(1, 20), false);
+        _setActuals[_currentIndex] = List<String?>.filled(res.sets.clamp(1, 20), null);
       });
     }
   }
@@ -695,7 +780,15 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
                       style: textTheme.headlineSmall?.copyWith(fontSize: 21),
                     ),
                   ),
-                  if (ex != null)
+                  if (ex != null) ...[
+                    IconButton(
+                      tooltip: 'Cambiar ejercicio',
+                      onPressed: () => _openSwapExerciseSheet(item),
+                      icon: const Icon(
+                        Icons.swap_horiz_rounded,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
                     IconButton(
                       tooltip: 'Técnica, errores y seguridad',
                       onPressed: () => _openExerciseGuideSheet(item),
@@ -704,6 +797,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
                         color: AppColors.primaryText,
                       ),
                     ),
+                  ],
                 ],
               ),
 

@@ -13,6 +13,7 @@ import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_tokens.dart';
 import '../../core/widgets/brand_mark.dart';
 import '../../core/widgets/inline_error_banner.dart';
+import '../../coach/widgets/coach_screen.dart';
 import '../../onboarding/widgets/onboarding_labels.dart';
 import '../../plan/widgets/body_progress_screen.dart';
 import '../../plan/widgets/plan_screen.dart';
@@ -307,6 +308,20 @@ class _HomeTodayTab extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 4),
+                            IconButton(
+                              tooltip: 'Coach IA',
+                              onPressed: () => Navigator.of(context).push<void>(
+                                MaterialPageRoute(builder: (_) => const CoachScreen()),
+                              ),
+                              constraints: const BoxConstraints(
+                                minWidth: 44,
+                                minHeight: 44,
+                              ),
+                              icon: const Icon(
+                                Icons.forum_outlined,
+                                color: AppColors.primaryText,
+                              ),
+                            ),
                             IconButton(
                               tooltip: 'Personalizar splits y reglas IA',
                               onPressed: onOpenCustomizeWeek,

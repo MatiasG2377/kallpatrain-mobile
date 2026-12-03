@@ -9,6 +9,7 @@ import '../../../routing/routes.dart';
 import '../../core/themes/app_colors.dart';
 import '../../core/themes/app_tokens.dart';
 import '../../core/widgets/inline_error_banner.dart';
+import '../../coach/widgets/coach_screen.dart';
 import '../view_models/plan_view_model.dart';
 import 'exercise_library_screen.dart';
 import 'workout_session_screen.dart';
@@ -175,6 +176,13 @@ class _PlanScreenState extends State<PlanScreen> {
                   onPressed: () => context.push(Routes.bodyProgress),
                   icon: const Icon(Icons.accessibility_new, color: AppColors.primaryText),
                 ),
+              IconButton(
+                tooltip: 'Coach IA',
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => const CoachScreen()),
+                ),
+                icon: const Icon(Icons.forum_outlined, color: AppColors.primaryText),
+              ),
               IconButton(
                 tooltip: 'Biblioteca de ejercicios',
                 onPressed: () => Navigator.of(context).push<void>(

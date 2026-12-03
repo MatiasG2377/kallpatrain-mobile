@@ -1,3 +1,4 @@
+import '../../domain/models/coach.dart';
 import '../../domain/models/onboarding_summary.dart';
 import '../../domain/models/readiness.dart';
 import '../../domain/models/training_plan.dart';
@@ -79,6 +80,17 @@ abstract interface class AthleteRepository {
     String? muscleGroup,
     String? libraryCategory,
   });
+
+  Future<Result<List<PlanExerciseRef>>> listItemAlternatives(String itemId);
+
+  Future<Result<TrainingSessionItem>> substituteSessionItem(
+    String itemId,
+    String exerciseId,
+  );
+
+  Future<Result<CoachChatReply>> chatWithCoach(String message);
+
+  Future<Result<WeeklyReview>> getWeeklyReview();
 
   Future<Result<BodyProgressSummary>> getBodyProgress();
 

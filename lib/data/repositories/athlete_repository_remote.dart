@@ -1,3 +1,4 @@
+import '../../domain/models/coach.dart';
 import '../../domain/models/onboarding_summary.dart';
 import '../../domain/models/readiness.dart';
 import '../../domain/models/training_plan.dart';
@@ -277,6 +278,45 @@ class AthleteRepositoryRemote implements AthleteRepository {
           libraryCategory: libraryCategory,
         ),
       );
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
+  Future<Result<List<PlanExerciseRef>>> listItemAlternatives(String itemId) async {
+    try {
+      return Result.ok(await apiService.fetchItemAlternatives(itemId));
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
+  Future<Result<TrainingSessionItem>> substituteSessionItem(
+    String itemId,
+    String exerciseId,
+  ) async {
+    try {
+      return Result.ok(await apiService.substituteSessionItem(itemId, exerciseId));
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
+  Future<Result<CoachChatReply>> chatWithCoach(String message) async {
+    try {
+      return Result.ok(await apiService.chatWithCoach(message));
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
+  Future<Result<WeeklyReview>> getWeeklyReview() async {
+    try {
+      return Result.ok(await apiService.fetchWeeklyReview());
     } on Exception catch (e) {
       return Result.error(e);
     }

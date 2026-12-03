@@ -1,5 +1,6 @@
 import 'package:kallpa_train/data/repositories/athlete_repository.dart';
 import 'package:kallpa_train/data/services/api_client.dart';
+import 'package:kallpa_train/domain/models/coach.dart';
 import 'package:kallpa_train/domain/models/onboarding_summary.dart';
 import 'package:kallpa_train/domain/models/readiness.dart';
 import 'package:kallpa_train/domain/models/training_plan.dart';
@@ -618,6 +619,62 @@ class FakeAthleteRepository implements AthleteRepository {
       ),
     ];
     return const Result.ok(sample);
+  }
+
+  @override
+  Future<Result<List<PlanExerciseRef>>> listItemAlternatives(String itemId) async {
+    return listExercises();
+  }
+
+  @override
+  Future<Result<TrainingSessionItem>> substituteSessionItem(
+    String itemId,
+    String exerciseId,
+  ) async {
+    return const Result.ok(
+      TrainingSessionItem(
+        id: 'item-sub',
+        orderIndex: 0,
+        blockType: 'main',
+        sets: 3,
+        prescription: '10 reps',
+        restSeconds: 60,
+        exercise: PlanExerciseRef(
+          id: 'ex-lib-2',
+          slug: 'frog-rockers-mobility',
+          name: 'Frog Rockers (Movilidad de cadera)',
+          progressionLevel: 1,
+          trackingType: 'reps',
+          isUnilateral: false,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<Result<CoachChatReply>> chatWithCoach(String message) async {
+    return Result.ok(
+      CoachChatReply(
+        reply: 'Respuesta IA para: $message',
+        agentKey: 'coach_chat',
+        generationMode: 'fallback',
+      ),
+    );
+  }
+
+  @override
+  Future<Result<WeeklyReview>> getWeeklyReview() async {
+    return const Result.ok(
+      WeeklyReview(
+        summary: 'Buen progreso esta semana.',
+        highlights: ['Adherencia semanal: 2/4 sesiones completadas.'],
+        recommendations: ['Refuerza Piernas la próxima semana.'],
+        completedSessions: 2,
+        totalSessions: 4,
+        agentKey: 'weekly_reviewer',
+        generationMode: 'fallback',
+      ),
+    );
   }
 
   @override

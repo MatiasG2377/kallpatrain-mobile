@@ -1,3 +1,4 @@
+import '../../domain/models/coach.dart';
 import '../../domain/models/onboarding_summary.dart';
 import '../../domain/models/readiness.dart';
 import '../../domain/models/training_plan.dart';
@@ -215,6 +216,42 @@ class AthleteApiService {
         .whereType<Map<String, dynamic>>()
         .map(PlanExerciseRef.fromJson)
         .toList();
+  }
+
+  Future<List<PlanExerciseRef>> fetchItemAlternatives(String itemId) async {
+    final res = await _apiClient.get<List<dynamic>>(
+      '/users/me/plan/items/$itemId/alternatives',
+    );
+    return (res.data ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(PlanExerciseRef.fromJson)
+        .toList();
+  }
+
+  Future<TrainingSessionItem> substituteSessionItem(
+    String itemId,
+    String exerciseId,
+  ) async {
+    final res = await _apiClient.post<Map<String, dynamic>>(
+      '/users/me/plan/items/$itemId/substitute',
+      data: {'exercise_id': exerciseId},
+    );
+    return TrainingSessionItem.fromJson(res.data!);
+  }
+
+  Future<CoachChatReply> chatWithCoach(String message) async {
+    final res = await _apiClient.post<Map<String, dynamic>>(
+      '/users/me/coach/chat',
+      data: {'message': message.trim()},
+    );
+    return CoachChatReply.fromJson(res.data!);
+  }
+
+  Future<WeeklyReview> fetchWeeklyReview() async {
+    final res = await _apiClient.get<Map<String, dynamic>>(
+      '/users/me/coach/weekly-review',
+    );
+    return WeeklyReview.fromJson(res.data!);
   }
 
   Future<BodyProgressSummary> fetchBodyProgress() async {
