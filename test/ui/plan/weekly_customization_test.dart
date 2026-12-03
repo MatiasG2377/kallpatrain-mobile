@@ -89,4 +89,40 @@ void main() {
       expect(cfg.days['mon']?.runType, 'caco');
     },
   );
+
+  testWidgets(
+    'WeeklyCustomizationScreen permite Todo (Cuerpo completo) diario o dividido',
+    (tester) async {
+      final repo = FakeAthleteRepository();
+      await tester.pumpWidget(
+        Provider<AthleteRepository>.value(
+          value: repo,
+          child: MaterialApp(
+            theme: AppTheme.dark(),
+            home: const WeeklyCustomizationScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Todo diario (L–D)'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Todo diario (L–D)'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Guardar y regenerar Mi Plan IA'));
+      await tester.pumpAndSettle();
+
+      final workspace = await repo.loadOnboardingWorkspace();
+      expect(workspace, isA<Ok>());
+      final cfg = (workspace as Ok).value.summary.profile.weeklyCustomConfig;
+      for (final day in const ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) {
+        expect(cfg.days[day]?.muscleGroups, ['full_body']);
+      }
+    },
+  );
 }

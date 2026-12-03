@@ -92,29 +92,63 @@ class _WeeklyCustomizationScreenState extends State<WeeklyCustomizationScreen> {
   }
 
   static const List<({String label, List<String> keys})> _generalMuscleSplits = [
+    (label: 'Todo (Cuerpo completo)', keys: ['full_body']),
     (label: 'Piernas y Glúteos', keys: ['legs', 'glutes']),
     (label: 'Brazos y Hombros', keys: ['arms', 'shoulders']),
     (label: 'Pecho', keys: ['chest']),
     (label: 'Espalda', keys: ['back']),
     (label: 'Core y Rehab', keys: ['core', 'rehab']),
-    (label: 'Full Body', keys: ['full_body']),
   ];
 
   void _toggleDayMuscleGroup(String dayCode, List<String> groupKeys) {
     final days = Map<String, WeeklyDayCustomConfig>.of(_config.days);
     final current = days[dayCode] ?? const WeeklyDayCustomConfig();
     final nextGroups = List<String>.of(current.muscleGroups);
+    final isFullBody = groupKeys.length == 1 && groupKeys.first == 'full_body';
     final allSelected = groupKeys.every(nextGroups.contains);
-    if (allSelected) {
-      nextGroups.removeWhere(groupKeys.contains);
+
+    if (isFullBody) {
+      if (allSelected) {
+        nextGroups.remove('full_body');
+      } else {
+        nextGroups
+          ..clear()
+          ..add('full_body');
+      }
     } else {
-      for (final key in groupKeys) {
-        if (!nextGroups.contains(key)) nextGroups.add(key);
+      nextGroups.remove('full_body');
+      if (allSelected) {
+        nextGroups.removeWhere(groupKeys.contains);
+      } else {
+        for (final key in groupKeys) {
+          if (!nextGroups.contains(key)) nextGroups.add(key);
+        }
       }
     }
     days[dayCode] = current.copyWith(muscleGroups: nextGroups);
     setState(() {
       _config = _config.copyWith(days: days);
+    });
+  }
+
+  void _applyFullBodyPreset(List<String> targetDays) {
+    final days = <String, WeeklyDayCustomConfig>{};
+    for (final day in OnboardingLabels.weekdays) {
+      final prev = _config.days[day.code] ?? const WeeklyDayCustomConfig();
+      if (targetDays.contains(day.code)) {
+        days[day.code] = prev.copyWith(muscleGroups: const ['full_body']);
+      } else if (prev.runType != 'auto') {
+        days[day.code] = prev.copyWith(muscleGroups: const []);
+      }
+    }
+    setState(() {
+      _config = _config.copyWith(days: days);
+    });
+  }
+
+  void _clearAllDays() {
+    setState(() {
+      _config = _config.copyWith(days: const {});
     });
   }
 
@@ -262,8 +296,40 @@ class _WeeklyCustomizationScreenState extends State<WeeklyCustomizationScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Deja un día sin marcar si prefieres que la IA lo organice sola. Puedes combinar varios grupos (ej. Brazos + Pecho) con CACO, Easy Run o Intervalos.',
+                          'Deja un día sin marcar si prefieres que la IA lo organice sola. Usa "Todo" para cuerpo completo diario o dividido.',
                           style: textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            ActionChip(
+                              avatar: const Icon(Icons.all_inclusive_rounded, size: 16, color: AppColors.primaryText),
+                              label: const Text('Todo diario (L–D)', style: TextStyle(fontSize: 12)),
+                              backgroundColor: AppColors.surface,
+                              side: const BorderSide(color: AppColors.border),
+                              onPressed: () => _applyFullBodyPreset(
+                                const ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
+                              ),
+                            ),
+                            ActionChip(
+                              avatar: const Icon(Icons.view_week_outlined, size: 16, color: AppColors.primaryText),
+                              label: const Text('Todo dividido (L·X·V)', style: TextStyle(fontSize: 12)),
+                              backgroundColor: AppColors.surface,
+                              side: const BorderSide(color: AppColors.border),
+                              onPressed: () => _applyFullBodyPreset(
+                                const ['mon', 'wed', 'fri'],
+                              ),
+                            ),
+                            if (_config.days.isNotEmpty)
+                              ActionChip(
+                                label: const Text('Limpiar días', style: TextStyle(fontSize: 12)),
+                                backgroundColor: AppColors.surface,
+                                side: const BorderSide(color: AppColors.border),
+                                onPressed: _clearAllDays,
+                              ),
+                          ],
                         ),
                         const SizedBox(height: AppSpacing.sm),
 
